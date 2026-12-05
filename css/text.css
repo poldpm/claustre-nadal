@@ -1,0 +1,738 @@
+/* El panell del text d'en Pol (mòbil, tauleta o ordinador) */
+
+.text-pol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e6);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--e4) var(--e4) 0;
+}
+
+.text-pol [hidden] {
+  display: none !important;
+}
+
+.text-pol p {
+  margin: 0;
+}
+
+.text-pol .cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e2) var(--e4);
+}
+
+.text-pol .titol {
+  margin: 0;
+  font-family: var(--f-titol);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.text-pol .estat-general {
+  font-size: 14px;
+  color: var(--paper-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-pol .ajuda {
+  max-width: 60ch;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--paper-3);
+}
+
+/* Passos */
+.text-pol .pas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+}
+
+.text-pol .pas-titol {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  margin: 0;
+  font-family: var(--f-titol);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.text-pol .num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--granat);
+  border-radius: 50%;
+  font-family: var(--f-text);
+  font-weight: 600;
+  font-size: 14px;
+  color: #ffd8cf;
+}
+
+.text-pol .buit {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--paper-3);
+}
+
+/* Camps */
+.text-pol .camp {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--e3) var(--e4);
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--negre-2);
+  color: var(--paper);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.text-pol textarea.camp {
+  resize: vertical;
+}
+
+.text-pol .camp::placeholder {
+  color: var(--paper-3);
+}
+
+.text-pol .camp:focus-visible {
+  outline: none;
+  border-color: var(--paper);
+}
+
+/* Botons */
+.text-pol .boto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: var(--e3) var(--e5);
+  border: 1px solid transparent;
+  border-radius: var(--radi);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--rapid),
+    border-color var(--rapid),
+    opacity var(--rapid);
+}
+
+.text-pol .boto:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.text-pol .principal {
+  background: var(--granat);
+  color: #fff;
+  font-family: var(--f-titol);
+  font-size: 18px;
+}
+
+.text-pol .principal:not(:disabled):hover {
+  background: #96002a;
+}
+
+.text-pol .secundari {
+  background: var(--negre-2);
+  border-color: var(--linia);
+  color: var(--paper);
+}
+
+.text-pol .secundari:not(:disabled):hover {
+  border-color: var(--paper-3);
+}
+
+.text-pol .discret {
+  background: none;
+  color: var(--paper-2);
+  font-weight: 500;
+}
+
+.text-pol .boto[data-confirmant] {
+  background: var(--vermell);
+  border-color: var(--vermell);
+  color: #fff;
+}
+
+.text-pol .enllac-boto {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  color: var(--paper-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Abans de començar: clau i bromes */
+.text-pol .preparacio {
+  padding: var(--e4);
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--negre-2);
+}
+
+.text-pol .preparacio .pas-titol {
+  font-size: 17px;
+}
+
+.text-pol .clau {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--e4);
+}
+
+.text-pol .clau-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  font-size: 15px;
+  color: var(--paper-2);
+}
+
+.text-pol .punt-ok {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--llum);
+  box-shadow: 0 0 10px var(--llum);
+}
+
+.text-pol .clau-form {
+  display: grid;
+  gap: var(--e2);
+  width: 100%;
+}
+
+.text-pol .clau-form label {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.text-pol .clau-fila {
+  display: flex;
+  gap: var(--e2);
+}
+
+.text-pol .clau-fila .camp {
+  flex: 1;
+  min-width: 0;
+  background: var(--negre-3);
+}
+
+.text-pol .clau-missatge {
+  font-size: 14px;
+  color: var(--paper-2);
+}
+
+.text-pol .clau-missatge:empty {
+  display: none;
+}
+
+.text-pol .clau-missatge[data-error] {
+  color: #ffd8cf;
+}
+
+.text-pol .context {
+  border-top: 1px solid var(--linia);
+  padding-top: var(--e3);
+}
+
+.text-pol .context summary {
+  min-height: 32px;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.text-pol .context-estat {
+  font-weight: 400;
+  color: var(--paper-3);
+}
+
+.text-pol .context[open] {
+  display: grid;
+  gap: var(--e2);
+}
+
+.text-pol .context-camp {
+  min-height: 140px;
+  background: var(--negre-3);
+}
+
+/* 1 · Les preguntes */
+.text-pol .escriptura-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e3) var(--e4);
+}
+
+.text-pol .escriptura-fila .boto {
+  min-width: 220px;
+}
+
+.text-pol .escriptura-compte {
+  font-size: 15px;
+  color: var(--paper-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-pol[data-obert='si'] .escriptura-compte::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--e2);
+  border-radius: 50%;
+  background: var(--llum);
+  box-shadow: 0 0 10px var(--llum);
+  vertical-align: 1px;
+}
+
+.text-pol .qr-aqui summary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 14px;
+  color: var(--paper-2);
+  cursor: pointer;
+}
+
+.text-pol .qr-aqui-cos {
+  display: grid;
+  justify-items: start;
+  gap: var(--e3);
+  padding-top: var(--e2);
+}
+
+.text-pol .qr-blanc {
+  width: min(260px, 100%);
+  aspect-ratio: 1;
+  padding: 14px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.text-pol .qr-blanc svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  shape-rendering: crispEdges;
+}
+
+.text-pol .qr-enllac {
+  font-size: 14px;
+  color: var(--paper-2);
+  overflow-wrap: anywhere;
+}
+
+/* Targetes dels trossos */
+.text-pol .targetes {
+  display: grid;
+  gap: var(--e3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.text-pol .tros,
+.text-pol .bloc {
+  display: grid;
+  gap: var(--e3);
+  padding: var(--e4);
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--negre-2);
+}
+
+.text-pol .tros-a-revisio[data-estat='nou'] {
+  border-color: var(--granat);
+}
+
+.text-pol .tros-num,
+.text-pol .bloc-etiqueta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e3);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--paper-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-pol .bloc-etiqueta {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #ffd8cf;
+}
+
+.text-pol .tros-durada {
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--paper-3);
+}
+
+.text-pol .tros-text {
+  max-width: 62ch;
+  font-size: 17px;
+  line-height: 1.55;
+  color: #fff6f2;
+  white-space: pre-line;
+}
+
+.text-pol .bloc-buit,
+.text-pol .bloc-nota {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--paper-2);
+}
+
+.text-pol .bloc-nota {
+  color: #ffd8cf;
+}
+
+.text-pol .tros-error {
+  font-size: 15px;
+  color: #ffd8cf;
+}
+
+.text-pol .tros-estat {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  min-height: 24px;
+  font-size: 15px;
+  color: var(--paper-2);
+}
+
+.text-pol .llumeta {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--llum);
+  box-shadow:
+    0 0 10px 2px rgb(255 59 74 / 0.6),
+    0 0 24px 6px rgb(224 0 63 / 0.3);
+  animation: escriu 1.6s ease-in-out infinite;
+}
+
+@keyframes escriu {
+  50% {
+    opacity: 0.4;
+    transform: scale(0.75);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-pol .llumeta {
+    animation: none;
+  }
+}
+
+/* Accions de cada tros */
+.text-pol .tros-accions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+}
+
+.text-pol .accio {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e2);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--e4);
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--negre-3);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--paper);
+  cursor: pointer;
+  transition:
+    background-color var(--rapid),
+    border-color var(--rapid),
+    opacity var(--rapid);
+}
+
+.text-pol .accio svg {
+  flex: none;
+}
+
+.text-pol .accio:not(:disabled):hover {
+  border-color: var(--paper-3);
+}
+
+.text-pol .accio:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.text-pol .accio-si {
+  background: var(--granat);
+  border-color: var(--granat);
+  color: #fff;
+}
+
+.text-pol .accio-si:not(:disabled):hover {
+  background: #96002a;
+  border-color: #96002a;
+}
+
+.text-pol .tros-a-revisio .tros-accions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.text-pol .tros-a-revisio .tros-accions .accio {
+  padding: 0 var(--e2);
+  white-space: nowrap;
+}
+
+/* Als mòbils molt estrets, els tres botons de revisar només amb el text. */
+@media (max-width: 374px) {
+  .text-pol .tros-a-revisio .tros-accions .accio svg {
+    display: none;
+  }
+}
+
+.text-pol .tros-a-revisio[data-estat='error'] .tros-accions {
+  grid-template-columns: 2fr 1fr;
+}
+
+.text-pol .accio-icona {
+  width: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--paper-2);
+}
+
+.text-pol .accio-icona:not(:disabled):hover {
+  border-color: var(--linia);
+  color: var(--paper);
+}
+
+.text-pol .tros-accions.compactes {
+  justify-content: flex-end;
+  gap: var(--e1);
+  margin: calc(var(--e2) * -1) calc(var(--e2) * -1) calc(var(--e2) * -1) 0;
+}
+
+/* Respostes d'on surt el tros */
+.text-pol .tros-fonts summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: 14px;
+  color: var(--paper-3);
+  cursor: pointer;
+}
+
+.text-pol .tros-fonts p {
+  display: grid;
+  gap: 2px;
+  margin-top: var(--e2);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--paper-2);
+}
+
+.text-pol .tros-fonts span {
+  font-size: 12px;
+  color: var(--paper-3);
+}
+
+/* Editor d'un tros */
+.text-pol .editor {
+  display: grid;
+  gap: var(--e2);
+}
+
+.text-pol .editor .camp {
+  min-height: 120px;
+  font-size: 17px;
+  line-height: 1.55;
+  resize: none;
+  overflow: hidden;
+}
+
+.text-pol .editor-botons {
+  display: flex;
+  gap: var(--e2);
+}
+
+/* 3 · El text: inici i final destacats */
+.text-pol .bloc {
+  background: transparent;
+  border-style: dashed;
+}
+
+.text-pol .bloc:has(.tros-text) {
+  border-style: solid;
+  background: var(--negre-2);
+}
+
+.text-pol .bloc .tros-accions {
+  display: flex;
+}
+
+.text-pol .llista-text .tros {
+  background: var(--negre-2);
+}
+
+/* Reserva */
+.text-pol .reserva summary {
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.text-pol .reserva-compte {
+  font-family: var(--f-text);
+  font-weight: 500;
+  font-size: 15px;
+  color: var(--paper-3);
+}
+
+.text-pol .reserva[open] {
+  gap: var(--e3);
+}
+
+.text-pol .reserva .tros {
+  opacity: 0.85;
+}
+
+/* Peu */
+.text-pol .peu {
+  display: grid;
+  justify-items: start;
+  gap: var(--e1);
+  padding-top: var(--e4);
+  border-top: 1px solid var(--linia);
+}
+
+.text-pol .peu .discret {
+  padding-left: 0;
+}
+
+/* Durada: enganxada a baix */
+.text-pol .durada {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  gap: var(--e2);
+  margin: 0 calc(var(--e4) * -1);
+  padding: var(--e3) var(--e4) calc(var(--e3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--linia);
+  background: rgb(5 3 4 / 0.94);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.text-pol .durada-text {
+  font-size: 15px;
+  color: var(--paper-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-pol .durada-text strong {
+  font-family: var(--f-titol);
+  font-weight: 700;
+  font-size: 18px;
+  color: #fff6f2;
+}
+
+.text-pol .durada-barra {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--linia);
+  overflow: hidden;
+}
+
+.text-pol .durada-barra span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--paper-2);
+  transition: width 250ms ease;
+}
+
+.text-pol .durada[data-sobra='si'] .durada-text {
+  color: #ffd8cf;
+}
+
+.text-pol .durada[data-sobra='si'] .durada-barra span {
+  background: var(--vermell);
+}
+
+/* Regles noves pendents */
+.text-pol .avis-regles {
+  display: grid;
+  gap: var(--e4);
+  padding: var(--e5);
+  border: 1px solid var(--vermell);
+  border-radius: var(--radi);
+  background: rgb(224 0 63 / 0.1);
+}
+
+.text-pol .avis-regles h2 {
+  margin: 0;
+  font-family: var(--f-titol);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.text-pol .avis-regles ol {
+  display: grid;
+  gap: var(--e2);
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--paper-2);
+}
+
+.text-pol .avis-regles strong {
+  color: var(--paper);
+  font-weight: 600;
+}
+
+.text-pol .avis-regles-botons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+}
+
+@media (min-width: 720px) {
+  .text-pol {
+    padding-top: var(--e5);
+  }
+}

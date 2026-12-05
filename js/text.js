@@ -1,0 +1,681 @@
+// El panell del text d'en Pol: obre les preguntes, la IA escriu un tros per cada mestre que respon,
+// en Pol decideix què hi entra (Entra, Treu, Un altre) i veu quant dura el text sencer.
+//
+// Dades a la base (només les llegeix i escriu en Pol, menys les respostes, que les escriu cada mòbil):
+//   sales/<sala>/escriure/obert            si les preguntes estan obertes
+//   sales/<sala>/respostes/<usuari>        { r: { q1 … q7 }, fet, t }
+//   sales/<sala>/text/context              les bromes del claustre (per a la IA)
+//   sales/<sala>/text/fragments/<usuari>   { estat, text, o, t, era, err }   estat: escrivint | nou | si | no | error
+//   sales/<sala>/text/inici                { estat, text, t, err }
+//   sales/<sala>/text/final                { estat, text, n, t, err }
+
+import { ref, onValue, update, set, remove, runTransaction } from '../vendor/firebase.mjs';
+import { db } from './fb.js';
+import { respostesDelTros, respostaDelFinal, respostaLliure } from './preguntes.js';
+import { clauClaude, escriu, provaClau, promptTros, promptFinal, promptInici, segons, ErrorIA } from './ia.js';
+import qrcode from '../vendor/qrcode.mjs';
+
+const MAXIM = 180; // segons
+const PAUSA = 0.8; // entre tros i tros
+const ENCALLAT = 3 * 60 * 1000; // un tros que fa més de 3 minuts que «s'escriu» s'ha quedat penjat
+const A_LA_VEGADA = 3;
+
+const ICONES = {
+  entra: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  treu: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  altre: '<path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 4.5v4h-4"/>',
+  puja: '<path d="M12 18V6M6.5 11.5 12 6l5.5 5.5"/>',
+  baixa: '<path d="M12 6v12M6.5 12.5 12 18l5.5-5.5"/>',
+  edita: '<path d="M14.5 5.5l4 4L9 19H5v-4z"/>',
+  recupera: '<path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2"/>',
+};
+const icona = (nom) =>
+  !ICONES[nom] ? '' : `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[nom]}</svg>`;
+
+export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
+  const base = `sales/${sala}`;
+  const lloc = (cami) => ref(db, `${base}/${cami}`);
+
+  let obert = false;
+  let respostes = {};
+  let text = {};
+  let desfasament = 0;
+  let clau = clauClaude.llegeix();
+  const escrivintAqui = new Set();
+  const ara = () => Date.now() + desfasament;
+
+  arrel.classList.add('text-pol');
+  arrel.innerHTML = `
+    <header class="cap">
+      <h1 class="titol">El text</h1>
+      <p class="estat-general" aria-live="polite"></p>
+    </header>
+
+    <section class="pas preparacio" aria-labelledby="t-prep">
+      <h2 class="pas-titol" id="t-prep">Abans de començar</h2>
+      <div class="clau"></div>
+      <details class="context">
+        <summary>Bromes del claustre <span class="context-estat"></span></summary>
+        <p class="ajuda">La IA les fa servir per entendre les respostes i per escriure l’inici. Una per línia.</p>
+        <label class="visualment-amagat" for="context-${sala}">Bromes del claustre</label>
+        <textarea id="context-${sala}" class="camp context-camp" rows="6" spellcheck="true"
+          placeholder="Per exemple: el pressupost se’n va en la decoració de Nadal."></textarea>
+      </details>
+    </section>
+
+    <section class="pas escriptura" aria-labelledby="t-preg">
+      <h2 class="pas-titol" id="t-preg"><span class="num">1</span> Les preguntes</h2>
+      <div class="escriptura-fila">
+        <button type="button" class="boto principal" data-accio="obre"></button>
+        <p class="escriptura-compte" aria-live="polite"></p>
+      </div>
+      <p class="ajuda escriptura-ajuda"></p>
+      <details class="qr-aqui">
+        <summary>Mostra el codi aquí</summary>
+        <div class="qr-aqui-cos">
+          <div class="qr-blanc"></div>
+          <a class="qr-enllac" target="_blank" rel="noopener"></a>
+        </div>
+      </details>
+    </section>
+
+    <section class="pas revisio" aria-labelledby="t-rev">
+      <h2 class="pas-titol" id="t-rev"><span class="num">2</span> Per revisar</h2>
+      <p class="buit buit-revisio">Quan algú acabi de respondre, el seu tros sortirà aquí.</p>
+      <ol class="targetes llista-revisio"></ol>
+    </section>
+
+    <section class="pas guio" aria-labelledby="t-guio">
+      <h2 class="pas-titol" id="t-guio"><span class="num">3</span> El text</h2>
+      <div class="bloc" data-bloc="inici"></div>
+      <ol class="targetes llista-text"></ol>
+      <p class="buit buit-text">Els trossos que entrin aniran aquí, per ordre.</p>
+      <div class="bloc" data-bloc="final"></div>
+    </section>
+
+    <details class="pas reserva">
+      <summary class="pas-titol">Reserva <span class="reserva-compte"></span></summary>
+      <p class="ajuda">Els trossos que has tret. Si et falta text, els pots tornar a posar.</p>
+      <ol class="targetes llista-reserva"></ol>
+    </details>
+
+    <footer class="peu">
+      <button type="button" class="boto discret" data-accio="buida">Esborra respostes i trossos</button>
+      <p class="ajuda">Per deixar-ho net després de les proves. Les bromes no s’esborren.</p>
+    </footer>
+
+    <div class="durada" role="status">
+      <p class="durada-text"></p>
+      <div class="durada-barra" aria-hidden="true"><span></span></div>
+    </div>`;
+
+  const $ = (s) => arrel.querySelector(s);
+
+  // ---- Clau de Claude (només en aquest aparell) ----
+  const caixaClau = $('.clau');
+  let editantClau = false;
+  function pintaClau(missatge = '', error = false) {
+    if (clau && !editantClau) {
+      caixaClau.innerHTML = `
+        <p class="clau-ok"><span class="punt-ok" aria-hidden="true"></span>Claude a punt en aquest aparell</p>
+        <button type="button" class="enllac-boto" data-accio="canvia-clau">Canvia la clau</button>`;
+      caixaClau.querySelector('[data-accio="canvia-clau"]').addEventListener('click', () => {
+        editantClau = true;
+        pintaClau();
+      });
+    } else {
+      caixaClau.innerHTML = `
+        <form class="clau-form">
+          <label for="clau-${sala}">Clau de Claude</label>
+          <p class="ajuda">Només es guarda en aquest aparell. Sense clau, la IA no pot escriure els trossos.</p>
+          <div class="clau-fila">
+            <input id="clau-${sala}" class="camp" type="password" autocomplete="off" spellcheck="false"
+              placeholder="sk-ant-…" />
+            <button type="submit" class="boto secundari">Desa</button>
+          </div>
+          <p class="clau-missatge" role="status"></p>
+          ${clau ? '<button type="button" class="enllac-boto" data-accio="no-canviis">Deixa la que hi havia</button>' : ''}
+        </form>`;
+      const form = caixaClau.querySelector('form');
+      const msg = caixaClau.querySelector('.clau-missatge');
+      msg.textContent = missatge;
+      if (error) msg.dataset.error = '';
+      caixaClau.querySelector('[data-accio="no-canviis"]')?.addEventListener('click', () => {
+        editantClau = false;
+        pintaClau();
+      });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nova = form.querySelector('input').value.trim();
+        if (!nova) return;
+        const boto = form.querySelector('button[type="submit"]');
+        boto.disabled = true;
+        boto.textContent = 'Provant…';
+        delete msg.dataset.error;
+        msg.textContent = '';
+        try {
+          await provaClau(nova);
+          clauClaude.desa(nova);
+          clau = nova;
+          editantClau = false;
+          pintaClau();
+          motor();
+          pinta();
+        } catch (err) {
+          boto.disabled = false;
+          boto.textContent = 'Desa';
+          msg.dataset.error = '';
+          msg.textContent = err instanceof ErrorIA ? err.message : 'No s’ha pogut provar la clau.';
+        }
+      });
+    }
+  }
+  pintaClau();
+
+  // ---- Bromes del claustre ----
+  const context = $('.context-camp');
+  const contextEstat = $('.context-estat');
+  let tContext;
+  context.addEventListener('input', () => {
+    contextEstat.textContent = '· desant…';
+    clearTimeout(tContext);
+    tContext = setTimeout(async () => {
+      try {
+        await set(lloc('text/context'), context.value);
+        contextEstat.textContent = '· desat';
+      } catch {
+        contextEstat.textContent = '· no s’ha pogut desar';
+      }
+      tContext = null;
+    }, 700);
+  });
+
+  // ---- Obrir i tancar les preguntes ----
+  const botoObre = $('[data-accio="obre"]');
+  confirma(botoObre, () => (obert ? 'Segur? Toca un altre cop' : null), async () => {
+    try {
+      await set(lloc('escriure/obert'), !obert);
+    } catch (err) {
+      console.warn('[text] obert', err);
+    }
+  });
+
+  const urlEscriure = enllacEscriure();
+  const qr = qrcode(0, 'M');
+  qr.addData(urlEscriure);
+  qr.make();
+  $('.qr-blanc').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  $('.qr-blanc svg').setAttribute('role', 'img');
+  $('.qr-blanc svg').setAttribute('aria-label', 'Codi QR de les preguntes');
+  $('.qr-enllac').href = urlEscriure;
+  $('.qr-enllac').textContent = urlEscriure.replace(/^https?:\/\//, '');
+
+  confirma($('[data-accio="buida"]'), () => 'Segur? S’esborra tot. Toca un altre cop', async () => {
+    await Promise.all([
+      set(lloc('escriure/obert'), false),
+      remove(lloc('respostes')),
+      remove(lloc('text/fragments')),
+      remove(lloc('text/inici')),
+      remove(lloc('text/final')),
+    ]).catch((err) => console.warn('[text] buida', err));
+  });
+
+  // ---- Dades ----
+  onValue(ref(db, '.info/serverTimeOffset'), (s) => (desfasament = s.val() || 0));
+  onValue(lloc('escriure/obert'), (s) => {
+    obert = s.val() === true;
+    pinta();
+    motor();
+  });
+  onValue(lloc('respostes'), (s) => {
+    respostes = s.val() || {};
+    pinta();
+    motor();
+  });
+  let primerText = true;
+  onValue(lloc('text'), (s) => {
+    text = s.val() || {};
+    if (document.activeElement !== context && !tContext) context.value = text.context || '';
+    if (primerText && !text.context) $('.context').open = true;
+    primerText = false;
+    pinta();
+    motor();
+  });
+
+  // ---- La IA escriu els trossos sola, en l'aparell que té la clau ----
+  const fragments = () => text.fragments || {};
+  const teTros = (r) => respostesDelTros(r?.r).length > 0;
+  const acabada = (r) => r?.fet === true || !obert;
+  const encallat = (f) => f?.estat === 'escrivint' && ara() - (f.t || 0) > ENCALLAT;
+
+  function motor() {
+    if (!clau) return;
+    for (const [uid, r] of Object.entries(respostes)) {
+      if (escrivintAqui.size >= A_LA_VEGADA) return;
+      if (escrivintAqui.has(uid) || !acabada(r) || !teTros(r)) continue;
+      const f = fragments()[uid];
+      if (!f || encallat(f)) escriuTros(uid);
+    }
+  }
+  setInterval(() => {
+    motor();
+    pinta();
+  }, 30_000);
+
+  // Altres trossos ja escrits, perquè la IA no repeteixi acudits.
+  const altresTrossos = (menys) =>
+    Object.entries(fragments())
+      .filter(([k, f]) => k !== menys && (f.estat === 'si' || f.estat === 'nou') && f.text)
+      .map(([, f]) => f.text);
+
+  async function escriuTros(uid, { forcat = false } = {}) {
+    if (!clau || escrivintAqui.has(uid)) return;
+    escrivintAqui.add(uid);
+    const llocTros = lloc(`text/fragments/${uid}`);
+    try {
+      const res = await runTransaction(llocTros, (f) => {
+        if (f?.estat === 'escrivint' && !encallat(f)) return undefined; // ja l'escriu algú altre
+        if (f && !forcat && !encallat(f)) return undefined;
+        return {
+          ...(f || {}),
+          estat: 'escrivint',
+          t: ara(),
+          o: f?.o ?? ara(),
+          era: f?.estat === 'escrivint' ? (f.era ?? null) : (f?.estat ?? null),
+          err: null,
+        };
+      });
+      if (!res.committed) return;
+      const anterior = forcat ? res.snapshot.val()?.text || '' : '';
+      try {
+        const t = await escriu(clau, {
+          context: text.context,
+          prompt: promptTros(respostesDelTros(respostes[uid]?.r), altresTrossos(uid), anterior),
+        });
+        // Si mentrestant s'ha esborrat tot (proves), no es torna a crear.
+        if (!respostes[uid]) return void (await remove(llocTros));
+        await update(llocTros, { estat: 'nou', text: t, t: ara() });
+      } catch (err) {
+        await update(llocTros, { estat: 'error', err: err instanceof ErrorIA ? err.message : 'No s’ha pogut escriure.', t: ara() });
+      }
+    } catch (err) {
+      console.warn('[text] tros', err);
+    } finally {
+      escrivintAqui.delete(uid);
+      motor();
+    }
+  }
+
+  async function escriuBloc(quin) {
+    if (!clau) return;
+    const llocBloc = lloc(`text/${quin}`);
+    const totes = Object.values(respostes);
+    const perQue = totes.map((r) => respostaDelFinal(r?.r)).filter(Boolean);
+    await update(llocBloc, { estat: 'escrivint', t: ara(), err: null });
+    try {
+      const prompt =
+        quin === 'final'
+          ? promptFinal(perQue, totes.map((r) => respostaLliure(r?.r)).filter(Boolean))
+          : promptInici(trossosAlText().map(([, f]) => f.text));
+      const t = await escriu(clau, { context: text.context, prompt });
+      await update(llocBloc, { estat: 'fet', text: t, t: ara(), ...(quin === 'final' ? { n: perQue.length } : {}) });
+    } catch (err) {
+      await update(llocBloc, { estat: 'error', err: err instanceof ErrorIA ? err.message : 'No s’ha pogut escriure.', t: ara() });
+    }
+  }
+
+  // ---- Accions sobre els trossos ----
+  const trossosAlText = () =>
+    Object.entries(fragments())
+      .filter(([, f]) => f.estat === 'si')
+      .sort(([, a], [, b]) => (a.o || 0) - (b.o || 0));
+  const darrerOrdre = () => Math.max(0, ...trossosAlText().map(([, f]) => f.o || 0));
+
+  let focusDesitjat = null;
+  const accions = {
+    entra: (uid, f) =>
+      update(lloc(`text/fragments/${uid}`), { estat: 'si', o: f.era === 'si' ? f.o : darrerOrdre() + 1, era: null }),
+    treu: (uid) => update(lloc(`text/fragments/${uid}`), { estat: 'no', era: null }),
+    recupera: (uid) => update(lloc(`text/fragments/${uid}`), { estat: 'si', o: darrerOrdre() + 1, era: null }),
+    altre: (uid) => escriuTros(uid, { forcat: true }),
+    mou: (uid, pas) => {
+      const llista = trossosAlText();
+      const i = llista.findIndex(([k]) => k === uid);
+      const j = i + pas;
+      if (i < 0 || j < 0 || j >= llista.length) return;
+      const [ka, fa] = llista[i];
+      const [kb, fb] = llista[j];
+      // Si dos trossos tenen el mateix ordre, se'ls en dona un de nou a tots.
+      if ((fa.o || 0) === (fb.o || 0)) {
+        const canvis = {};
+        llista.forEach(([k], n) => (canvis[`text/fragments/${k}/o`] = n + 1));
+        canvis[`text/fragments/${ka}/o`] = j + 1;
+        canvis[`text/fragments/${kb}/o`] = i + 1;
+        focusDesitjat = { clau: uid, accio: pas < 0 ? 'puja' : 'baixa' };
+        return update(ref(db, base), canvis);
+      }
+      focusDesitjat = { clau: uid, accio: pas < 0 ? 'puja' : 'baixa' };
+      return update(ref(db, base), {
+        [`text/fragments/${ka}/o`]: fb.o,
+        [`text/fragments/${kb}/o`]: fa.o,
+      });
+    },
+    desaText: (cami, t) => update(lloc(cami), { text: t.trim() }),
+  };
+
+  // ---- Pintar ----
+  const llistaRevisio = $('.llista-revisio');
+  const llistaText = $('.llista-text');
+  const llistaReserva = $('.llista-reserva');
+
+  function pinta() {
+    const frags = fragments();
+    const totes = Object.values(respostes);
+    const acabades = totes.filter((r) => r?.fet).length;
+    const perRevisar = Object.entries(frags)
+      .filter(([, f]) => ['escrivint', 'nou', 'error'].includes(f.estat))
+      .sort(([, a], [, b]) => (a.o || 0) - (b.o || 0));
+    const alText = trossosAlText();
+    const reserva = Object.entries(frags)
+      .filter(([, f]) => f.estat === 'no')
+      .sort(([, a], [, b]) => (a.o || 0) - (b.o || 0));
+
+    // Les preguntes
+    if (!botoObre.dataset.confirmant) botoObre.textContent = obert ? 'Tanca les preguntes' : 'Obre les preguntes';
+    botoObre.classList.toggle('principal', !obert);
+    botoObre.classList.toggle('secundari', obert);
+    arrel.dataset.obert = obert ? 'si' : 'no';
+    const escrivint = totes.length - acabades;
+    $('.escriptura-compte').textContent = totes.length
+      ? `${acabades} ${acabades === 1 ? 'ha acabat' : 'han acabat'}${obert && escrivint ? ` · ${escrivint} responent` : ''}`
+      : obert
+        ? 'Encara no ha entrat ningú'
+        : '';
+    $('.escriptura-ajuda').textContent = obert
+      ? 'El codi surt a la pantalla gran. Quan tothom hagi acabat, tanca-les.'
+      : totes.length
+        ? 'Tancades. Si algú no havia acabat, la IA fa el tros amb el que hagi respost.'
+        : 'Quan les obris, el codi sortirà a la pantalla gran.';
+
+    // Per revisar
+    $('.buit-revisio').hidden = perRevisar.length > 0;
+    $('.buit-revisio').textContent = clau
+      ? 'Quan algú acabi de respondre, el seu tros sortirà aquí.'
+      : 'Posa la clau de Claude a dalt perquè la IA pugui escriure els trossos.';
+    reconcilia(llistaRevisio, perRevisar, (k, f) => targeta(k, f, 'revisio'));
+    reconcilia(llistaText, alText, (k, f, i) => targeta(k, f, 'text', i, alText.length));
+    reconcilia(llistaReserva, reserva, (k, f) => targeta(k, f, 'reserva'));
+    $('.buit-text').hidden = alText.length > 0;
+    $('.reserva-compte').textContent = reserva.length ? `(${reserva.length})` : '';
+    $('.reserva').hidden = !reserva.length;
+
+    pintaBloc('inici', text.inici);
+    pintaBloc('final', text.final, totes.map((r) => respostaDelFinal(r?.r)).filter(Boolean).length);
+
+    // Durada del text sencer
+    const peces = [text.inici?.text, ...alText.map(([, f]) => f.text), text.final?.text].filter(Boolean);
+    const total = peces.reduce((s, t) => s + segons(t), 0) + Math.max(0, peces.length - 1) * PAUSA;
+    const sobra = total > MAXIM;
+    $('.durada').dataset.sobra = sobra ? 'si' : 'no';
+    $('.durada-text').innerHTML = peces.length
+      ? `<strong>≈ ${mmss(total)}</strong> de ${mmss(MAXIM)}${sobra ? ` · sobren ${mmss(total - MAXIM)}: treu algun tros` : ''}`
+      : `El text sencer: màxim ${mmss(MAXIM)}`;
+    $('.durada-barra span').style.width = `${Math.min(100, (total / MAXIM) * 100)}%`;
+
+    $('.estat-general').textContent = [
+      totes.length ? `${totes.length} ${totes.length === 1 ? 'resposta' : 'respostes'}` : 'Cap resposta',
+      `${alText.length} ${alText.length === 1 ? 'tros' : 'trossos'} al text`,
+    ].join(' · ');
+
+    // Després de moure un tros, el focus es queda als seus botons (si el de pujar ja no es pot, al de baixar).
+    if (focusDesitjat) {
+      const card = arrel.querySelector(`.llista-text [data-clau="${focusDesitjat.clau}"]`);
+      const b = [focusDesitjat.accio, focusDesitjat.accio === 'puja' ? 'baixa' : 'puja']
+        .map((a) => card?.querySelector(`[data-accio="${a}"]`))
+        .find((x) => x && !x.disabled);
+      if (b) {
+        b.focus();
+        focusDesitjat = null;
+      }
+    }
+  }
+
+  // Llistes que reaprofiten les targetes: així no es perd el que s'està editant.
+  function reconcilia(llista, entrades, crea) {
+    const existents = new Map([...llista.children].map((el) => [el.dataset.clau, el]));
+    const claus = new Set(entrades.map(([k]) => k));
+    for (const [k, el] of existents) if (!claus.has(k)) el.remove();
+    let anterior = null;
+    entrades.forEach(([k, f], i) => {
+      let el = existents.get(k);
+      const desitjat = crea(k, f, i);
+      if (!el) el = desitjat;
+      else if (el.dataset.firma !== desitjat.dataset.firma && !el.querySelector('.editor:not([hidden])')) {
+        el.replaceWith(desitjat);
+        el = desitjat;
+      }
+      const posicio = anterior ? anterior.nextElementSibling : llista.firstElementChild;
+      if (el !== posicio) llista.insertBefore(el, posicio);
+      anterior = el;
+    });
+  }
+
+  function targeta(uid, f, on, i = 0, n = 0) {
+    const li = document.createElement('li');
+    li.className = `tros tros-a-${on}`;
+    li.dataset.clau = uid;
+    li.dataset.estat = f.estat;
+    li.dataset.firma = JSON.stringify([on, f.estat, f.text, f.err, i, n, Boolean(clau)]);
+
+    if (f.estat === 'escrivint') {
+      li.innerHTML = `<p class="tros-estat escrivint"><span class="llumeta" aria-hidden="true"></span>La IA l’està escrivint…</p>`;
+      return li;
+    }
+    const durada = f.text ? `<span class="tros-durada">≈ ${Math.round(segons(f.text))} s</span>` : '';
+    const capcalera = on === 'text' ? `<p class="tros-num">${i + 1}${durada}</p>` : durada ? `<p class="tros-num">${durada}</p>` : '';
+    li.innerHTML = `
+      ${capcalera}
+      ${f.text ? '<p class="tros-text"></p>' : ''}
+      ${f.estat === 'error' ? '<p class="tros-error" role="alert"></p>' : ''}
+      ${editor()}
+      <div class="tros-accions"></div>
+      ${on !== 'text' ? fontsDe(uid) : ''}`;
+    if (f.text) li.querySelector('.tros-text').textContent = f.text;
+    if (f.estat === 'error') li.querySelector('.tros-error').textContent = f.err || 'No s’ha pogut escriure.';
+    const acc = li.querySelector('.tros-accions');
+    const sense = !clau;
+
+    if (on === 'revisio') {
+      if (f.estat === 'nou') {
+        acc.append(
+          boto('entra', 'Entra', () => accions.entra(uid, f), 'si'),
+          boto('treu', 'Treu', () => accions.treu(uid)),
+          boto('altre', 'Un altre', () => accions.altre(uid), '', sense),
+        );
+      } else {
+        acc.append(
+          boto('altre', 'Torna-ho a provar', () => accions.altre(uid), '', sense),
+          boto('treu', 'Treu', () => accions.treu(uid)),
+        );
+      }
+    } else if (on === 'text') {
+      acc.classList.add('compactes');
+      acc.append(
+        boto('puja', 'Puja', () => accions.mou(uid, -1), '', i === 0, true),
+        boto('baixa', 'Baixa', () => accions.mou(uid, 1), '', i === n - 1, true),
+        boto('edita', 'Edita', () => obreEditor(li, f.text, (t) => accions.desaText(`text/fragments/${uid}`, t)), '', false, true),
+        boto('altre', 'Un altre', () => accions.altre(uid), '', sense, true),
+        boto('treu', 'Treu', () => accions.treu(uid), '', false, true),
+      );
+    } else {
+      acc.append(boto('recupera', 'Torna’l al text', () => accions.recupera(uid)));
+    }
+    return li;
+  }
+
+  // Les respostes d'on surt el tros, per si en Pol el vol arreglar.
+  function fontsDe(uid) {
+    const r = respostesDelTros(respostes[uid]?.r);
+    if (!r.length) return '';
+    return `<details class="tros-fonts"><summary>Respostes</summary>${r
+      .map((x) => {
+        const [p, ...resp] = x.split('\n');
+        return `<p><span>${esc(p)}</span>${esc(resp.join(' '))}</p>`;
+      })
+      .join('')}</details>`;
+  }
+
+  function pintaBloc(quin, b, nFinal = 0) {
+    const caixa = arrel.querySelector(`[data-bloc="${quin}"]`);
+    if (caixa.querySelector('.editor:not([hidden])')) return;
+    const firma = JSON.stringify([b, nFinal, Boolean(clau), Boolean(text.context)]);
+    if (caixa.dataset.firma === firma) return;
+    caixa.dataset.firma = firma;
+    const etiqueta = quin === 'inici' ? 'Inici' : 'Final';
+    const escrivint = b?.estat === 'escrivint' && ara() - (b.t || 0) < ENCALLAT;
+    caixa.innerHTML = `
+      <p class="bloc-etiqueta">${etiqueta}${b?.text ? ` <span class="tros-durada">≈ ${Math.round(segons(b.text))} s</span>` : ''}</p>
+      ${b?.text ? '<p class="tros-text"></p>' : `<p class="bloc-buit"></p>`}
+      ${escrivint ? '<p class="tros-estat escrivint"><span class="llumeta" aria-hidden="true"></span>La IA l’està escrivint…</p>' : ''}
+      ${b?.estat === 'error' ? '<p class="tros-error" role="alert"></p>' : ''}
+      ${editor()}
+      <div class="tros-accions"></div>`;
+    if (b?.text) caixa.querySelector('.tros-text').textContent = b.text;
+    if (b?.estat === 'error') caixa.querySelector('.tros-error').textContent = b.err || 'No s’ha pogut escriure.';
+    const buit = caixa.querySelector('.bloc-buit');
+    if (buit) {
+      buit.textContent =
+        quin === 'inici'
+          ? text.context
+            ? 'Comença amb «Al desembre a l’escola…». La IA el pot escriure amb les bromes del claustre.'
+            : 'Comença amb «Al desembre a l’escola…». Posa abans les bromes del claustre, a dalt.'
+          : nFinal
+            ? `Es fa amb les respostes de «per què tornes el dilluns». Ara n’hi ha ${nFinal}.`
+            : 'Es fa amb les respostes de «per què tornes el dilluns». Encara no n’hi ha cap.';
+    }
+    const acc = caixa.querySelector('.tros-accions');
+    const desa = (t) => accions.desaText(`text/${quin}`, t);
+    if (escrivint) return;
+    if (b?.text) {
+      if (quin === 'final' && b.n != null && nFinal > b.n) {
+        const nota = document.createElement('p');
+        nota.className = 'bloc-nota';
+        nota.textContent = `Hi ha ${nFinal - b.n} ${nFinal - b.n === 1 ? 'resposta nova' : 'respostes noves'}. Torna’l a escriure per incloure-les.`;
+        caixa.insertBefore(nota, acc);
+      }
+      acc.append(
+        boto('altre', 'Un altre', () => escriuBloc(quin), '', !clau),
+        boto('edita', 'Edita', () => obreEditor(caixa, b.text, desa)),
+      );
+    } else {
+      acc.append(
+        boto('escriu', quin === 'inici' ? 'Escriu-lo amb la IA' : 'Escriu el final', () => escriuBloc(quin), 'si', !clau || (quin === 'final' && !nFinal)),
+      );
+      if (quin === 'inici') acc.append(boto('edita', 'Escriu-lo tu', () => obreEditor(caixa, 'Al desembre a l’escola… ', desa)));
+    }
+  }
+
+  function obreEditor(caixa, valor, desa) {
+    const ed = caixa.querySelector('.editor');
+    const area = ed.querySelector('textarea');
+    const visibles = caixa.querySelectorAll('.tros-text, .tros-accions, .bloc-buit');
+    visibles.forEach((e) => (e.hidden = true));
+    ed.hidden = false;
+    area.value = valor;
+    ajustaAlcada(area);
+    area.focus();
+    area.setSelectionRange(area.value.length, area.value.length);
+    const tanca = () => {
+      ed.hidden = true;
+      visibles.forEach((e) => (e.hidden = false));
+      delete caixa.dataset.firma;
+      pinta();
+    };
+    ed.querySelector('[data-accio="desa"]').onclick = async () => {
+      const t = area.value.trim();
+      if (t) await desa(t).catch((err) => console.warn('[text] desa', err));
+      tanca();
+    };
+    ed.querySelector('[data-accio="cancel"]').onclick = tanca;
+    area.oninput = () => ajustaAlcada(area);
+  }
+
+  pinta();
+  return { pinta };
+}
+
+// ---- Petites peces ----
+
+function editor() {
+  return `<div class="editor" hidden>
+    <label class="visualment-amagat">Text del tros<textarea class="camp" rows="4"></textarea></label>
+    <div class="editor-botons">
+      <button type="button" class="boto secundari" data-accio="desa">Desa</button>
+      <button type="button" class="boto discret" data-accio="cancel">Cancel·la</button>
+    </div>
+  </div>`;
+}
+
+function boto(nom, etiqueta, fer, tipus = '', desactivat = false, nomesIcona = false) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = `accio${tipus ? ` accio-${tipus}` : ''}${nomesIcona ? ' accio-icona' : ''}`;
+  b.dataset.accio = nom;
+  b.disabled = desactivat;
+  b.innerHTML = `${icona(nom === 'recupera' ? 'recupera' : nom)}${nomesIcona ? '' : `<span>${etiqueta}</span>`}`;
+  if (nomesIcona) {
+    b.setAttribute('aria-label', etiqueta);
+    b.title = etiqueta;
+  }
+  b.addEventListener('click', async () => {
+    if (b.disabled) return;
+    b.disabled = true;
+    try {
+      await fer();
+    } catch (err) {
+      console.warn('[text]', err);
+    } finally {
+      if (b.isConnected) b.disabled = desactivat;
+    }
+  });
+  return b;
+}
+
+// Les ordres delicades demanen un segon toc.
+function confirma(boto, textConfirma, accio) {
+  let t;
+  let original = '';
+  boto.addEventListener('click', () => {
+    const demana = textConfirma();
+    if (demana && !boto.dataset.confirmant) {
+      original = boto.textContent;
+      boto.dataset.confirmant = '1';
+      boto.textContent = demana;
+      t = setTimeout(() => {
+        delete boto.dataset.confirmant;
+        boto.textContent = original;
+      }, 3000);
+      return;
+    }
+    clearTimeout(t);
+    if (boto.dataset.confirmant) {
+      delete boto.dataset.confirmant;
+      boto.textContent = original;
+    }
+    accio();
+  });
+}
+
+function ajustaAlcada(c) {
+  c.style.height = 'auto';
+  c.style.height = `${c.scrollHeight + 2}px`;
+}
+
+const mmss = (s) => {
+  const t = Math.round(s);
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+};
+
+function esc(t) {
+  return String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}

@@ -211,3 +211,111 @@
     animation: none;
   }
 }
+
+/* El codi de les preguntes (mentre en Pol les té obertes) */
+.codi-escriure {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 6vmin;
+  background: var(--negre);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 900ms ease,
+    visibility 0s linear 900ms;
+}
+
+.codi-escriure.visible {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 900ms ease;
+}
+
+.codi-caixa {
+  display: flex;
+  align-items: center;
+  gap: 7vmin;
+  max-width: 1500px;
+}
+
+.codi-qr {
+  flex: none;
+  width: min(42vmin, 520px);
+  aspect-ratio: 1;
+  padding: 2.4vmin;
+  border-radius: 1.2vmin;
+  background: #fff;
+  box-shadow: 0 0 9vmin rgb(224 0 63 / 0.25);
+}
+
+.codi-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  shape-rendering: crispEdges;
+}
+
+.codi-text {
+  display: grid;
+  gap: 2.4vmin;
+}
+
+.codi-text h1 {
+  max-width: 11em;
+  margin: 0;
+  font-family: var(--f-titol);
+  font-weight: 700;
+  font-size: clamp(36px, 7.4vmin, 96px);
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  color: #fff6f2;
+}
+
+.codi-text p {
+  max-width: 30ch;
+  margin: 0;
+  font-size: clamp(18px, 3vmin, 36px);
+  line-height: 1.4;
+  color: var(--paper-2);
+}
+
+.codi-text .codi-compte {
+  min-height: 1.4em;
+  color: #ffd8cf;
+  font-variant-numeric: tabular-nums;
+}
+
+.codi-llum {
+  width: 2vmin;
+  height: 2vmin;
+  margin-bottom: 1vmin;
+  border-radius: 50%;
+  background: var(--llum);
+  box-shadow:
+    0 0 2vmin 0.4vmin rgb(255 59 74 / 0.7),
+    0 0 6vmin 1.4vmin rgb(224 0 63 / 0.35);
+  animation: codi-respira 3.8s ease-in-out infinite;
+}
+
+@keyframes codi-respira {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .codi-llum {
+    animation: none;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .codi-caixa {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

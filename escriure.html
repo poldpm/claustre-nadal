@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#050304" />
+    <title>Al desembre a l’escola…</title>
+    <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/escriure.css" />
+    <link rel="modulepreload" href="vendor/firebase.mjs" />
+  </head>
+  <body>
+    <main id="escriure"></main>
+    <script type="module">
+      import { db, sala, preparaAuth, usuariActual } from './js/fb.js';
+      import { muntaEscriure } from './js/escriure.js';
+      import { ref, get, update, onValue, serverTimestamp, signInAnonymously } from './vendor/firebase.mjs';
+
+      // Cada mòbil respon amb una sessió anònima: ningú no diu qui és.
+      const auth = preparaAuth();
+      let lloc = null;
+      async function meu() {
+        if (lloc) return lloc;
+        const u = (await usuariActual(auth)) || (await signInAnonymously(auth)).user;
+        lloc = ref(db, `sales/${sala}/respostes/${u.uid}`);
+        return lloc;
+      }
+
+      muntaEscriure(document.getElementById('escriure'), {
+        clauLloc: `escriure:${sala}`,
+        llegeix: async () => (await get(await meu())).val(),
+        desa: async (canvis) => {
+          const c = { t: serverTimestamp() };
+          for (const [clau, valor] of Object.entries(canvis)) c[`r/${clau}`] = valor;
+          await update(await meu(), c);
+        },
+        envia: async () => update(await meu(), { fet: true, t: serverTimestamp() }),
+        escoltaObert: (fn) =>
+          onValue(
+            ref(db, `sales/${sala}/escriure/obert`),
+            (s) => fn(s.val() === true),
+            (err) => {
+              console.warn('[escriure] obert', err);
+              fn(false);
+            },
+          ),
+      });
+    </script>
+  </body>
+</html>

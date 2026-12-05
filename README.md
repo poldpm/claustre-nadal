@@ -10,6 +10,8 @@ Activitat del claustre del 16 de desembre de 2026 (grup d'en Pol).
 - `mobil.html?p=<id>`: el mòbil de cada mestre del públic (QR personal de la targeta). No demana res.
 - `noms.html`: noms i targetes. En Pol hi enganxa la llista del claustre, la desa al seu Firebase i n'imprimeix les targetes amb el QR de cada mòbil (9 per full A4). Demana el seu compte de Google.
 - `proves.html`: codis QR per provar-ho amb mòbils de debò (noms de prova).
+- `escriure.html`: les set preguntes de «Al desembre a l'escola…» per al grup d'en Pol. Sessió anònima, totes es poden saltar. Mentre estan obertes, la pantalla gran en mostra el QR.
+- `text.html`: el panell del text d'en Pol (pestanya «Text» del comandament). Obre i tanca les preguntes, la IA escriu un tros per persona, en Pol tria (Entra / Treu / Un altre), ordena i edita, i compta la durada (màxim 3:00). Demana el seu compte de Google.
 
 Totes accepten `?sala=<nom>` per fer proves en una sala apart (per defecte, `claustre-nadal`).
 
@@ -25,6 +27,14 @@ Cada persona té un codi que no canvia encara que la llista es torni a desar: é
 
 La llum del mòbil es dibuixa amb WebGL (`js/llum.js`); si un mòbil no en té, n'hi ha una de recanvi feta amb CSS.
 
+## El text amb IA
+
+- Preguntes a `js/preguntes.js`. De la 1 a la 5 i la 7 surt un tros per persona; la 6 («per què tornes a entrar a l'aula») de tothom va a un sol final.
+- Qui respon no veu mai el seu tros.
+- La IA és Claude (`claude-opus-5-5`, amb els models de recanvi del servidor activats), cridada des del navegador d'en Pol (`js/ia.js`). La clau de Claude només es guarda al `localStorage` de l'aparell on la posa: no és mai al repositori ni a Firebase. Sense clau, el panell es veu igual però no escriu.
+- Les «bromes del claustre» (context per a la IA) es guarden a Firebase (`sales/<sala>/text/context`, només per al compte de les llums), mai aquí.
+- Dades: `sales/<sala>/escriure/obert`, `sales/<sala>/respostes/<uid>` (`{ r: { q1…q7 }, fet, t }`) i `sales/<sala>/text/` (`fragments`, `inici`, `final`, `context`).
+
 ## Firebase
 
 Projecte personal d'en Pol `claustre-nadal`, Realtime Database a `europe-west1` (Bèlgica).
@@ -34,6 +44,8 @@ Projecte personal d'en Pol `claustre-nadal`, Realtime Database a `europe-west1` 
   - L'estat (fase i llums) el llegeix tothom i només l'escriu el compte de les llums.
   - Els noms (`sales/<sala>/persones`, `{ <codi>: { id, nom, curt, o } }`) i la presència només els llegeix el compte de les llums. Els noms reals no són mai en aquest repositori.
   - El primer compte de Google que entra al comandament després de posar les regles queda com a compte de les llums (`admins/<uid>`). Per canviar-lo, cal esborrar `admins` a la consola.
+  - Les respostes: cada persona només pot llegir i escriure la seva, i només mentre les preguntes són obertes. El text i les respostes de tothom només els llegeix el compte de les llums.
+  - Si `text.html` diu «Falten les regles noves a Firebase», cal tornar-les a enganxar (el botó «Copia les regles» ho fa).
 - Els mòbils del públic fan servir una sessió anònima només per comptar quants n'hi ha de connectats.
 - Després del claustre: esborrar `sales` i els usuaris anònims (Authentication → Users), o tot el projecte.
 
@@ -49,6 +61,6 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 ## Tercers
 
-A `vendor/`: qrcode-generator (Kazuhiko Arase, MIT), NoSleep.js (Rich Tibbett, MIT) i el SDK de Firebase 13.4.0 (Google, Apache 2.0) empaquetat amb esbuild (només app, database i auth).
+A `vendor/`: qrcode-generator (Kazuhiko Arase, MIT), NoSleep.js (Rich Tibbett, MIT), el SDK de Firebase 13.4.0 (Google, Apache 2.0) empaquetat amb esbuild (només app, database i auth) i el SDK de Claude `@anthropic-ai/sdk` 1.17.0 (Anthropic, Apache 2.0, vegeu `vendor/LICENSE-anthropic.txt`) empaquetat amb esbuild.
 
 Els noms de `js/persones-demo.js` són inventats.

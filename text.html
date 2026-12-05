@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#050304" />
+    <title>El text · Llums del claustre</title>
+    <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/porta.css" />
+    <link rel="stylesheet" href="css/text.css" />
+    <link rel="modulepreload" href="vendor/firebase.mjs" />
+    <link rel="modulepreload" href="vendor/anthropic.mjs" />
+  </head>
+  <body>
+    <nav class="pestanyes" aria-label="Pàgines d’en Pol">
+      <a aria-current="page" href="text.html">Text</a>
+      <a id="a-llums" href="comandament.html">Llums</a>
+    </nav>
+    <main id="text"></main>
+    <script type="module">
+      import { db, sala, enllac } from './js/fb.js';
+      import { portaPol } from './js/porta.js';
+      import { muntaText } from './js/text.js';
+      import { ref, get } from './vendor/firebase.mjs';
+
+      document.getElementById('a-llums').href = enllac('comandament.html');
+      await portaPol(document.body);
+
+      const arrel = document.getElementById('text');
+
+      // Si Firebase encara té les regles d'abans, es demana d'enganxar les noves.
+      try {
+        await get(ref(db, `sales/${sala}/text/context`));
+      } catch (err) {
+        console.warn('[text] regles', err);
+        const sensePermis = /permission/i.test(String(err?.code || err?.message));
+        arrel.className = 'text-pol';
+        arrel.innerHTML = sensePermis
+          ? `<h1 class="titol">El text</h1>
+            <section class="avis-regles">
+              <h2>Falten les regles noves a Firebase</h2>
+              <ol>
+                <li>Toca <strong>Copia les regles</strong>.</li>
+                <li>Obre Firebase i enganxa-les a <strong>Realtime Database → Rules</strong>. Toca <strong>Publish</strong>.</li>
+                <li>Torna aquí i toca <strong>Ja està</strong>.</li>
+              </ol>
+              <div class="avis-regles-botons">
+                <button type="button" class="boto principal" id="copia">Copia les regles</button>
+                <a class="boto secundari" target="_blank" rel="noopener"
+                  href="https://console.firebase.google.com/project/claustre-nadal/database/claustre-nadal-default-rtdb/rules">Obre Firebase</a>
+                <button type="button" class="boto discret" id="recarrega">Ja està</button>
+              </div>
+              <p class="ajuda" id="copia-estat" role="status"></p>
+            </section>`
+          : `<h1 class="titol">El text</h1><p class="ajuda">No hi ha connexió. Torna a carregar la pàgina.</p>`;
+        document.getElementById('recarrega')?.addEventListener('click', () => location.reload());
+        document.getElementById('copia')?.addEventListener('click', async () => {
+          const estat = document.getElementById('copia-estat');
+          try {
+            const regles = await (await fetch('database.rules.json', { cache: 'no-store' })).text();
+            await navigator.clipboard.writeText(regles);
+            estat.textContent = 'Copiades. Ara enganxa-les a Firebase.';
+          } catch {
+            estat.textContent = 'No s’han pogut copiar. Obre database.rules.json al repositori i copia-les d’allà.';
+          }
+        });
+        throw err;
+      }
+
+      muntaText(arrel, {
+        sala,
+        enllacEscriure: () => enllac('escriure.html'),
+      });
+    </script>
+  </body>
+</html>

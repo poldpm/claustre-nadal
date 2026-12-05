@@ -49,6 +49,43 @@
           ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
           ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
         },
+        "escriure": {
+          ".read": true,
+          ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+          "obert": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$altre": {
+            ".validate": false
+          }
+        },
+        "respostes": {
+          ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+          ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && root.child('sales').child($sala).child('escriure').child('obert').val() === true",
+            ".validate": "newData.hasChildren(['t'])",
+            "r": {
+              "$q": {
+                ".validate": "$q.matches(/^(q1|q2|q3|q4|q5a|q5b|q5c|q6|q7)$/) && newData.isString() && newData.val().length <= 400"
+              }
+            },
+            "fet": {
+              ".validate": "newData.isBoolean()"
+            },
+            "t": {
+              ".validate": "newData.val() === now"
+            },
+            "$altre": {
+              ".validate": false
+            }
+          }
+        },
+        "text": {
+          ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+          ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+        },
         "presencia": {
           ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
           "$uid": {

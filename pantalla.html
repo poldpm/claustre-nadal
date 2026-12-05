@@ -27,6 +27,7 @@
       }
       #completa {
         position: fixed;
+        z-index: 20;
         top: 16px;
         right: 16px;
         padding: 10px 16px;
@@ -49,11 +50,12 @@
     <main id="pantalla"></main>
     <button id="completa" type="button">Pantalla completa</button>
     <script type="module">
-      import { sala } from './js/fb.js';
+      import { sala, enllac } from './js/fb.js';
       import { portaPol } from './js/porta.js';
       import { creaCanalFirebase, anunciaPresencia, llegeixPersones } from './js/canal-firebase.js';
       import { muntaPantalla } from './js/pantalla.js';
       import { personesDemo } from './js/persones-demo.js';
+      import { muntaCodiEscriure } from './js/codi-pantalla.js';
 
       const usuari = await portaPol(document.body);
       const { persones } = await llegeixPersones(sala, personesDemo);
@@ -62,6 +64,8 @@
       const perPantalla = persones.map((p) => ({ id: p.id, nom: p.curt || p.nom }));
       muntaPantalla(document.getElementById('pantalla'), { canal, persones: perPantalla });
       anunciaPresencia({ sala, uid: usuari.uid, tipus: 'pantalla' });
+      // Mentre les preguntes estan obertes, el codi per respondre-les.
+      muntaCodiEscriure(document.body, { sala, canal, url: enllac('escriure.html') });
 
       // El ratolí i el botó de pantalla completa només surten quan es mou el ratolí.
       let t;

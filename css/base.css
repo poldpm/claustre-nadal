@@ -81,3 +81,36 @@ input {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Pestanyes de les pàgines d'en Pol: el text i les llums */
+.pestanyes {
+  display: flex;
+  gap: var(--e1);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--e3) var(--e4) 0;
+}
+
+.pestanyes a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--e4);
+  border-radius: var(--radi);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--paper-3);
+  text-decoration: none;
+  transition:
+    background-color var(--rapid),
+    color var(--rapid);
+}
+
+.pestanyes a:hover {
+  color: var(--paper);
+}
+
+.pestanyes a[aria-current='page'] {
+  background: var(--negre-3);
+  color: var(--paper);
+}
