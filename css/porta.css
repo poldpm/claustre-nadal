@@ -1,0 +1,97 @@
+/* La porta d'en Pol (comandament i pantalla) */
+
+.porta {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--e5);
+  background: var(--negre);
+  color: var(--paper);
+  cursor: default;
+}
+
+.porta-caixa {
+  display: grid;
+  justify-items: center;
+  gap: var(--e4);
+  width: min(100%, 360px);
+  text-align: center;
+}
+
+.porta-llum {
+  width: 14px;
+  height: 14px;
+  margin-bottom: var(--e2);
+  border-radius: 50%;
+  background: var(--llum);
+  box-shadow:
+    0 0 12px 2px rgb(255 59 74 / 0.7),
+    0 0 40px 8px rgb(224 0 63 / 0.35);
+  animation: porta-respira 3.8s ease-in-out infinite;
+}
+
+@keyframes porta-respira {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+.porta-titol {
+  margin: 0;
+  font-family: var(--f-titol);
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.porta-text {
+  margin: 0;
+  font-size: 16px;
+  color: var(--paper-2);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.porta-boto {
+  width: 100%;
+  min-height: 56px;
+  padding: var(--e3) var(--e4);
+  border: 0;
+  border-radius: var(--radi);
+  background: var(--granat);
+  color: #fff;
+  font-weight: 600;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color var(--rapid);
+}
+
+.porta-boto:hover {
+  background: var(--granat-fosc);
+}
+
+.porta-boto:active {
+  background: var(--granat-fosc);
+}
+
+.porta-error {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 14px;
+  color: var(--llum);
+  text-wrap: pretty;
+}
+
+.porta-error:empty {
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .porta-llum {
+    animation: none;
+  }
+}

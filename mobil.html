@@ -9,6 +9,7 @@
     <title>·</title>
     <link rel="stylesheet" href="css/base.css" />
     <link rel="stylesheet" href="css/mobil.css" />
+    <link rel="modulepreload" href="vendor/firebase.mjs" />
     <style>
       html,
       body {
@@ -49,12 +50,26 @@
 
     <script src="vendor/NoSleep.min.js"></script>
     <script type="module">
-      import { creaCanal } from './js/canal.js';
+      import { sala, netejaId, preparaAuth, usuariActual } from './js/fb.js';
+      import { creaCanalFirebase, anunciaPresencia } from './js/canal-firebase.js';
       import { muntaMobil } from './js/mobil.js';
+      import { signInAnonymously } from './vendor/firebase.mjs';
 
-      const persona = new URLSearchParams(location.search).get('p');
-      const canal = creaCanal({ mode: 'local' });
+      const persona = netejaId(new URLSearchParams(location.search).get('p')) || null;
+      const canal = creaCanalFirebase({ sala });
       muntaMobil(document.getElementById('mobil'), { canal, persona });
+
+      // Sessió anònima només per dir «aquest mòbil hi és» (el comptador del comandament).
+      // Si falla, el mòbil s'encén igualment.
+      (async () => {
+        try {
+          const auth = preparaAuth();
+          const u = (await usuariActual(auth)) || (await signInAnonymously(auth)).user;
+          anunciaPresencia({ sala, uid: u.uid, tipus: 'mobil', persona });
+        } catch (err) {
+          console.warn('[llums] sessió anònima', err);
+        }
+      })();
 
       // ---- Que el mòbil no s'adormi ----
       const missatge = document.getElementById('missatge');

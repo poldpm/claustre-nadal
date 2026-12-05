@@ -8,7 +8,9 @@
     <title>Pantalla · Llums del claustre</title>
     <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/porta.css" />
     <link rel="stylesheet" href="css/pantalla.css" />
+    <link rel="modulepreload" href="vendor/firebase.mjs" />
     <style>
       html,
       body {
@@ -47,12 +49,17 @@
     <main id="pantalla"></main>
     <button id="completa" type="button">Pantalla completa</button>
     <script type="module">
-      import { creaCanal } from './js/canal.js';
+      import { sala } from './js/fb.js';
+      import { portaPol } from './js/porta.js';
+      import { creaCanalFirebase, anunciaPresencia, llegeixPersones } from './js/canal-firebase.js';
       import { muntaPantalla } from './js/pantalla.js';
       import { personesDemo } from './js/persones-demo.js';
 
-      const canal = creaCanal({ mode: 'local' });
-      muntaPantalla(document.getElementById('pantalla'), { canal, persones: personesDemo });
+      const usuari = await portaPol(document.body);
+      const { persones } = await llegeixPersones(sala, personesDemo);
+      const canal = creaCanalFirebase({ sala });
+      muntaPantalla(document.getElementById('pantalla'), { canal, persones });
+      anunciaPresencia({ sala, uid: usuari.uid, tipus: 'pantalla' });
 
       // El ratolí i el botó de pantalla completa només surten quan es mou el ratolí.
       let t;

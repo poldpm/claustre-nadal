@@ -8,7 +8,9 @@
     <title>Comandament · Llums del claustre</title>
     <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/porta.css" />
     <link rel="stylesheet" href="css/comandament.css" />
+    <link rel="modulepreload" href="vendor/firebase.mjs" />
     <style>
       #comandament {
         max-width: 560px;
@@ -20,12 +22,64 @@
   <body>
     <main id="comandament"></main>
     <script type="module">
-      import { creaCanal } from './js/canal.js';
+      import { sala } from './js/fb.js';
+      import { portaPol } from './js/porta.js';
+      import { creaCanalFirebase, escoltaPresencia, llegeixPersones } from './js/canal-firebase.js';
       import { muntaComandament } from './js/comandament.js';
       import { personesDemo } from './js/persones-demo.js';
 
-      const canal = creaCanal({ mode: 'local' });
-      muntaComandament(document.getElementById('comandament'), { canal, persones: personesDemo });
+      const arrel = document.getElementById('comandament');
+      await portaPol(document.body);
+
+      const { persones, demo } = await llegeixPersones(sala, personesDemo);
+      const canal = creaCanalFirebase({ sala });
+
+      // Senyals: connexió, pantalla, mòbils i avisos.
+      let connectat = null;
+      let presencia = null;
+      let error = '';
+      let tError;
+      let avisa = () => {};
+      const pinta = () => {
+        const s = [];
+        if (connectat === false) s.push({ text: 'Sense connexió', alerta: true });
+        if (presencia) {
+          s.push(presencia.pantalla ? { text: 'Pantalla a punt' } : { text: 'Pantalla no connectada', alerta: true });
+          s.push({ text: presencia.mobils === 1 ? '1 mòbil' : `${presencia.mobils} mòbils` });
+        }
+        if (demo) s.push({ text: 'Noms de prova', alerta: true });
+        if (sala !== 'claustre-nadal') s.push({ text: `Sala: ${sala}` });
+        if (error) s.push({ text: error, alerta: true });
+        avisa(s);
+      };
+      canal.connexio((c) => {
+        connectat = c;
+        pinta();
+      });
+      escoltaPresencia(sala, (p) => {
+        presencia = p;
+        pinta();
+      });
+      canal.errors((err) => {
+        error = /permission/i.test(String(err?.code || err?.message))
+          ? 'Firebase no deixa fer el canvi'
+          : 'No s’ha pogut enviar';
+        pinta();
+        clearTimeout(tError);
+        tError = setTimeout(() => {
+          error = '';
+          pinta();
+        }, 6000);
+      });
+
+      muntaComandament(arrel, {
+        canal,
+        persones,
+        senyals: (fn) => {
+          avisa = fn;
+          pinta();
+        },
+      });
     </script>
   </body>
 </html>

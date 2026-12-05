@@ -1,0 +1,67 @@
+{
+  "rules": {
+    "admins": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com' && auth.token.email_verified === true && !root.child('admins').exists() && newData.val() === true"
+      }
+    },
+    "sales": {
+      "$sala": {
+        "estat": {
+          ".read": true,
+          ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+          ".validate": "newData.hasChildren(['fase', 'rev'])",
+          "fase": {
+            ".validate": "newData.isString() && newData.val().matches(/^(espera|llums|final)$/)"
+          },
+          "rev": {
+            ".validate": "newData.isNumber()"
+          },
+          "agafades": {
+            "$i": {
+              ".validate": "$i.matches(/^[0-9]{1,3}$/) && newData.hasChildren(['k'])",
+              "id": {
+                ".validate": "newData.isString() && newData.val().length <= 40"
+              },
+              "k": {
+                ".validate": "newData.isString() && newData.val().length <= 20"
+              },
+              "$altre": {
+                ".validate": false
+              }
+            }
+          },
+          "$altre": {
+            ".validate": false
+          }
+        },
+        "persones": {
+          ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+          ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+        },
+        "presencia": {
+          ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+          "$uid": {
+            "$connexio": {
+              ".write": "auth != null && auth.uid === $uid && $sala.matches(/^[a-z0-9-]{1,40}$/) && $connexio.matches(/^[a-z0-9]{1,20}$/)",
+              ".validate": "newData.hasChildren(['tipus', 't'])",
+              "tipus": {
+                ".validate": "newData.isString() && newData.val().matches(/^(mobil|pantalla)$/)"
+              },
+              "p": {
+                ".validate": "newData.isString() && newData.val().length <= 40"
+              },
+              "t": {
+                ".validate": "newData.val() === now"
+              },
+              "$altre": {
+                ".validate": false
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

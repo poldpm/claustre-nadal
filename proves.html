@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#050304" />
+    <title>Proves · Llums del claustre</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <style>
+      body {
+        min-height: 100vh;
+        padding: var(--e6) var(--e5) var(--e7);
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        display: grid;
+        gap: var(--e6);
+      }
+      h1 {
+        margin: 0;
+        font-family: var(--f-titol);
+        font-weight: 700;
+        font-size: clamp(32px, 5vw, 48px);
+        line-height: 1.05;
+        letter-spacing: -0.01em;
+      }
+      .passos {
+        display: grid;
+        gap: var(--e3);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        counter-reset: pas;
+        max-width: 62ch;
+      }
+      .passos li {
+        position: relative;
+        padding-left: 40px;
+        color: var(--paper-2);
+        counter-increment: pas;
+      }
+      .passos li::before {
+        content: counter(pas);
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--granat);
+        color: #fff;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .passos strong {
+        color: var(--paper);
+        font-weight: 600;
+      }
+      .passos a {
+        color: var(--paper);
+      }
+      h2 {
+        margin: 0 0 var(--e4);
+        font-family: var(--f-titol);
+        font-weight: 700;
+        font-size: 22px;
+        line-height: 1.2;
+      }
+      .graella {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: var(--e4);
+      }
+      .targeta {
+        display: grid;
+        gap: var(--e3);
+        justify-items: center;
+        padding: var(--e4);
+        border: 1px solid var(--linia);
+        border-radius: var(--radi);
+        background: var(--negre-2);
+        text-decoration: none;
+        color: inherit;
+      }
+      .targeta:hover {
+        border-color: var(--paper-3);
+      }
+      .qr {
+        width: 100%;
+        max-width: 200px;
+        aspect-ratio: 1;
+        padding: 10px;
+        border-radius: 6px;
+        background: #fff;
+      }
+      .qr svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .nom {
+        font-family: var(--f-titol);
+        font-weight: 700;
+        font-size: 20px;
+        line-height: 1.2;
+        text-align: center;
+      }
+      .tipus {
+        margin-top: calc(var(--e3) * -1);
+        font-size: 14px;
+        color: var(--paper-3);
+      }
+      .comandament .qr {
+        outline: 3px solid var(--vermell);
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Proves amb mòbils</h1>
+
+      <ol class="passos">
+        <li>Obre la <a id="enllac-pantalla" href="pantalla.html"><strong>pantalla</strong></a> en aquest ordinador i entra amb el teu compte de Google.</li>
+        <li>Escaneja el <strong>comandament</strong> amb el teu mòbil i entra amb el mateix compte.</li>
+        <li>Escaneja els mòbils amb altres telèfons i deixa'ls a la taula. Al comandament veuràs quants n'hi ha de connectats.</li>
+        <li>Quan acabis, toca <strong>Torna a començar</strong> al comandament.</li>
+      </ol>
+
+      <section>
+        <h2>Comandament</h2>
+        <div class="graella" id="graella-pol"></div>
+      </section>
+
+      <section>
+        <h2>Mòbils del públic (noms de prova)</h2>
+        <div class="graella" id="graella-mobils"></div>
+      </section>
+    </main>
+
+    <script type="module">
+      import qrcode from './vendor/qrcode.mjs';
+      import { personesDemo } from './js/persones-demo.js';
+
+      // Les adreces mantenen ?sala i ?emulador si aquesta pàgina els porta.
+      const aqui = new URLSearchParams(location.search);
+      const enllac = (pagina, extra = {}) => {
+        const url = new URL(pagina, location.href);
+        for (const [k, v] of Object.entries(extra)) url.searchParams.set(k, v);
+        for (const k of ['sala', 'emulador']) if (aqui.has(k)) url.searchParams.set(k, aqui.get(k) || '1');
+        return url.href;
+      };
+
+      function targeta(url, nom, tipus, classe = '') {
+        const qr = qrcode(0, 'M');
+        qr.addData(url);
+        qr.make();
+        const a = document.createElement('a');
+        a.className = `targeta ${classe}`;
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.innerHTML = `<div class="qr">${qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div>
+          <span class="nom"></span><span class="tipus"></span>`;
+        a.querySelector('.nom').textContent = nom;
+        a.querySelector('.tipus').textContent = tipus;
+        a.querySelector('svg').setAttribute('aria-label', `Codi QR: ${nom}`);
+        return a;
+      }
+
+      document.getElementById('enllac-pantalla').href = enllac('pantalla.html');
+      document.getElementById('graella-pol').append(
+        targeta(enllac('comandament.html'), 'Comandament', 'el teu mòbil', 'comandament'),
+      );
+      document
+        .getElementById('graella-mobils')
+        .append(...personesDemo.slice(0, 8).map((p) => targeta(enllac('mobil.html', { p: p.id }), p.nom, 'mòbil')));
+    </script>
+  </body>
+</html>
