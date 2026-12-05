@@ -108,7 +108,7 @@ export async function muntaPantalla(
     capaArribades.replaceChildren();
     capaPunts.replaceChildren();
     for (const p of disseny.placats) p.el.classList.remove('encesa', 'propia', 'arriba');
-    arrel.classList.remove('es-final');
+    arrel.classList.remove('es-final', 'a-les-fosques');
     halo.classList.remove('visible');
     lletres.classList.remove('visible');
     finalDemanat = false;
@@ -148,7 +148,7 @@ export async function muntaPantalla(
       );
       await espera(300 + nom.length * 55 + (rapid ? 500 : 1700));
     }
-    if (torn !== reinicis) return el.remove();
+    if (torn !== reinicis || finalDemanat) return el.remove();
 
     const dx = desti[0] - W / 2;
     const dy = desti[1] - H / 2;
@@ -169,7 +169,7 @@ export async function muntaPantalla(
       fill: 'forwards',
     });
     await viatge.finished.catch(() => {});
-    if (torn !== reinicis) return el.remove();
+    if (torn !== reinicis || finalDemanat) return el.remove();
 
     if (p) {
       // El nom petit s'encén de cop, sense fosa, perquè el relleu sigui invisible.
@@ -185,9 +185,31 @@ export async function muntaPantalla(
       .finished.then(() => el.remove());
   }
 
-  async function ferFinal(directe) {
+  // ---- El final: primer tota la sala a les fosques, després ESCORIAL ----
+  // Els mòbils s'apaguen en 2,3 s com a molt (fins a 0,9 s d'espera i 1,4 s de fosa) i la xarxa hi
+  // afegeix una mica. Quan tot és negre, uns segons de foscor total i comença a aparèixer la paraula.
+  const FINS_QUE_TOT_ES_FOSC = 2800;
+  const FOSCOR = 2400;
+
+  function comencaFinal() {
+    const torn = reinicis;
+    cua = [];
+    arrel.classList.add('a-les-fosques');
+    for (const p of disseny.placats) p.el.classList.remove('encesa', 'propia', 'arriba');
+    setTimeout(() => {
+      if (torn === reinicis) ferFinal(false);
+    }, FINS_QUE_TOT_ES_FOSC + FOSCOR);
+  }
+
+  function ferFinal(directe) {
     finalFet = true;
+    capaPunts.replaceChildren();
+    capaArribades.replaceChildren();
+    mostrades.clear();
+    arrel.classList.remove('a-les-fosques');
     arrel.classList.add('es-final');
+    // Al final tothom brilla igual: és una cosa de tots.
+    for (const p of disseny.placats) p.el.classList.remove('propia', 'arriba');
     const pendents = disseny.placats.filter((p) => !p.el.classList.contains('encesa'));
     if (directe || pocMoviment()) {
       pendents.forEach((p) => p.el.classList.add('encesa'));
@@ -195,20 +217,17 @@ export async function muntaPantalla(
       lletres.classList.add('visible');
       return;
     }
-    // Una onada d'esquerra a dreta, amb espurnes a l'atzar.
+    // Primer, la forma de la paraula, molt suau. Després, els noms, en una onada d'esquerra a dreta.
+    halo.classList.add('visible');
+    lletres.classList.add('visible');
     const r = atzar(llavor + 2);
     const torn = reinicis;
     for (const p of pendents) {
-      const retard = (p.x / W) * 2600 + r() * 900;
+      const retard = 900 + (p.x / W) * 2800 + r() * 900;
       setTimeout(() => {
         if (torn === reinicis) p.el.classList.add('encesa');
       }, retard);
     }
-    setTimeout(() => {
-      if (torn !== reinicis) return;
-      halo.classList.add('visible');
-      lletres.classList.add('visible');
-    }, 1400);
   }
 
   async function processa() {
@@ -219,7 +238,6 @@ export async function muntaPantalla(
       await arriba(a);
     }
     treballant = false;
-    if (finalDemanat && !finalFet) ferFinal(false);
   }
 
   canal.escolta((estat) => {
@@ -239,11 +257,13 @@ export async function muntaPantalla(
     for (const a of visibles) {
       if (mostrades.has(a.k) || cua.some((c) => c.k === a.k)) continue;
       if (primeraVegada) encenDirecte(a);
-      else cua.push(a);
+      else if (estat.fase === 'llums') cua.push(a);
     }
     if (estat.fase === 'final' && !finalDemanat) {
       finalDemanat = true;
+      // Si la pantalla s'obre quan ja és el final, ESCORIAL surt directament.
       if (primeraVegada) ferFinal(true);
+      else comencaFinal();
     }
     primeraVegada = false;
     processa();

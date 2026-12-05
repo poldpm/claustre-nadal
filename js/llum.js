@@ -200,8 +200,8 @@ export function creaLlum(contenidor) {
       anima('recull', 1, 950, corbes.entra);
       anima('llum', 0, 320, corbes.entra, 860);
     } else if (nou === 'final') {
-      anima('llum', 0, 1600, corbes.suau);
-      anima('obre', 0.65, 1600, corbes.suau);
+      anima('llum', 0, 1400, corbes.suau);
+      anima('obre', 0.65, 1400, corbes.suau);
     } else {
       anima('llum', 0, 600, corbes.suau);
     }

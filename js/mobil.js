@@ -28,7 +28,7 @@ export function muntaMobil(arrel, { canal, persona = null }) {
     let retard = 0;
     if (actual !== null) {
       if (vol === 'encesa' && actual === 'apagat') retard = Math.random() * 4500;
-      if (vol === 'final') retard = Math.random() * 700;
+      if (vol === 'final') retard = Math.random() * 900; // tots apagats en 2,3 s com a molt
     }
     actual = vol;
     clearTimeout(rellotge);

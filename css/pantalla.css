@@ -23,7 +23,7 @@
   width: 1920px;
   height: 1080px;
   opacity: 0;
-  transition: opacity 3.2s ease;
+  transition: opacity 4s ease-in-out;
 }
 
 /* La resplendor de la paraula */
@@ -118,6 +118,23 @@
 
 .pantalla.es-final .punt {
   opacity: 0;
+}
+
+/* Abans d'ESCORIAL, tot s'esvaeix fins a quedar en negre */
+.pantalla.a-les-fosques .nom {
+  transition:
+    opacity 1.6s ease,
+    text-shadow 1.6s ease;
+}
+
+.pantalla.a-les-fosques .punt {
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+
+.pantalla.a-les-fosques .arribades {
+  opacity: 0;
+  transition: opacity 1.2s ease;
 }
 
 /* El nom que arriba al centre i viatja fins al seu lloc */
