@@ -172,7 +172,11 @@ export async function muntaPantalla(
     if (torn !== reinicis) return el.remove();
 
     if (p) {
+      // El nom petit s'encén de cop, sense fosa, perquè el relleu sigui invisible.
+      p.el.style.transition = 'none';
       p.el.classList.add('encesa', 'propia', 'arriba');
+      void p.el.offsetWidth;
+      p.el.style.transition = '';
       mostrades.set(a.k, p.el);
     } else {
       mostrades.set(a.k, creaPunt(desti));
