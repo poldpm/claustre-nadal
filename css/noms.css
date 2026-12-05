@@ -322,6 +322,7 @@
 .targeta .t-nom {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   margin: 0;
   padding-right: 6mm;
   font-family: var(--f-titol);

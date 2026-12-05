@@ -290,15 +290,7 @@ export function muntaNoms(arrel, { desades, desa, enllacMobil }) {
       ? `${n} ${n === 1 ? 'targeta' : 'targetes'} en ${fulls} ${fulls === 1 ? 'full' : 'fulls'} A4. Retalla-les per les línies. Cada codi encén el mòbil d’aquella persona.`
       : 'Quan hagis desat els noms, aquí hi sortiran les targetes.';
 
-    // Una sola mida de nom per a totes les targetes: la més gran que hi cap.
-    await document.fonts.load('700 100px Bricolage').catch(() => {});
-    const ctx = document.createElement('canvas').getContext('2d');
-    ctx.font = '700 100px Bricolage, system-ui, sans-serif';
-    const linies = persones.flatMap((p) => Object.values(parts(p.nom)).filter(Boolean));
-    const mesAmple = Math.max(1, ...linies.map((l) => ctx.measureText(l).width));
-    const columna = (46 * 96) / 25.4; // 46 mm en píxels CSS
-    const mida = Math.max(16, Math.min(30, Math.floor((columna / mesAmple) * 100 * 10) / 10));
-
+    const mida = await midaDelsNoms(persones);
     const contenidor = $('.fulls');
     contenidor.style.setProperty('--mida-nom', `${mida}px`);
     const fragments = [];
@@ -310,6 +302,43 @@ export function muntaNoms(arrel, { desades, desa, enllacMobil }) {
     }
     contenidor.replaceChildren(...fragments);
     escala();
+  }
+
+  // Una sola mida de nom per a totes les targetes: la més gran que hi cap (46 mm, sense tocar el punt).
+  // Es mesura amb el text de debò, fora de la vista prèvia: la lletra canvia de forma segons la mida.
+  async function midaDelsNoms(persones) {
+    await document.fonts.load('700 26px Bricolage').catch(() => {});
+    if (!persones.length) return 30;
+    const mesura = document.createElement('div');
+    mesura.className = 'full';
+    mesura.setAttribute('aria-hidden', 'true');
+    mesura.style.cssText = 'position:absolute;left:-10000px;top:0;visibility:hidden;height:auto';
+    const caixa = document.createElement('div');
+    caixa.className = 'targeta';
+    // Com a les targetes: el nom en negreta i els cognoms més fins.
+    for (const p of persones) {
+      const nom = document.createElement('p');
+      nom.className = 't-nom';
+      for (const l of Object.values(parts(p.nom)).filter(Boolean)) {
+        const s = document.createElement('span');
+        s.textContent = l;
+        nom.append(s);
+      }
+      caixa.append(nom);
+    }
+    mesura.append(caixa);
+    document.body.append(mesura);
+    const spans = [...mesura.querySelectorAll('span')];
+    const columna = (46 * 96) / 25.4;
+    let mida = 30;
+    for (let i = 0; i < 6; i++) {
+      mesura.style.setProperty('--mida-nom', `${mida}px`);
+      const ample = Math.max(...spans.map((s) => s.getBoundingClientRect().width));
+      if (ample <= columna) break;
+      mida = Math.max(16, Math.floor(mida * (columna / ample) * 10) / 10 - 0.1);
+    }
+    mesura.remove();
+    return mida;
   }
 
   function targeta(p) {
