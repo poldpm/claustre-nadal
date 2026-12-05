@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#050304" />
+    <title>Pantalla · Llums del claustre</title>
+    <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/pantalla.css" />
+    <style>
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        cursor: none;
+      }
+      body.mou {
+        cursor: default;
+      }
+      #pantalla {
+        position: fixed;
+        inset: 0;
+      }
+      #completa {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        padding: 10px 16px;
+        border: 1px solid var(--linia);
+        border-radius: var(--radi);
+        background: var(--negre-2);
+        font-size: 14px;
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity var(--rapid);
+      }
+      body.mou #completa {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="pantalla"></main>
+    <button id="completa" type="button">Pantalla completa</button>
+    <script type="module">
+      import { creaCanal } from './js/canal.js';
+      import { muntaPantalla } from './js/pantalla.js';
+      import { personesDemo } from './js/persones-demo.js';
+
+      const canal = creaCanal({ mode: 'local' });
+      muntaPantalla(document.getElementById('pantalla'), { canal, persones: personesDemo });
+
+      // El ratolí i el botó de pantalla completa només surten quan es mou el ratolí.
+      let t;
+      addEventListener('mousemove', () => {
+        document.body.classList.add('mou');
+        clearTimeout(t);
+        t = setTimeout(() => document.body.classList.remove('mou'), 2500);
+      });
+      document.getElementById('completa').addEventListener('click', () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else document.documentElement.requestFullscreen?.();
+      });
+    </script>
+  </body>
+</html>

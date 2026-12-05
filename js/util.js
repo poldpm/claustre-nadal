@@ -1,0 +1,31 @@
+// Petites eines compartides.
+
+// Atzar amb llavor: el mateix número dona sempre el mateix repartiment.
+export function atzar(llavor = 1) {
+  let a = llavor >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function barreja(llista, rnd = Math.random) {
+  const c = [...llista];
+  for (let i = c.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [c[i], c[j]] = [c[j], c[i]];
+  }
+  return c;
+}
+
+export const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export const pocMoviment = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Ordena noms en català (accents i l·l inclosos).
+export const ordenaNoms = (persones) =>
+  [...persones].sort((a, b) => a.nom.localeCompare(b.nom, 'ca'));

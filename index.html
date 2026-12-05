@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#050304" />
+    <title>Simulador · Llums del claustre</title>
+    <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/pantalla.css" />
+    <link rel="stylesheet" href="css/mobil.css" />
+    <link rel="stylesheet" href="css/comandament.css" />
+    <link rel="stylesheet" href="css/demo.css" />
+  </head>
+  <body class="demo">
+    <header class="demo-cap">
+      <p class="etiqueta">Simulador</p>
+      <h1>Llums del claustre</h1>
+      <p class="intro">
+        Tu fas de comandament. Toca els botons i mira què passa a la pantalla gran i als mòbils del
+        públic.
+      </p>
+    </header>
+
+    <main class="demo-graella">
+      <section class="zona-escena" aria-label="Què veu la sala">
+        <h2 class="zona-titol">Pantalla gran</h2>
+        <div class="marc-pantalla"><div id="pantalla"></div></div>
+        <h2 class="zona-titol">Mòbils del públic <span>6 de 36</span></h2>
+        <ul class="mobils" id="mobils"></ul>
+      </section>
+
+      <aside class="zona-comandament" aria-label="El teu comandament">
+        <h2 class="zona-titol">El teu comandament</h2>
+        <div class="marc-comandament"><div id="comandament"></div></div>
+      </aside>
+    </main>
+
+    <script type="module">
+      import { creaCanal } from './js/canal.js';
+      import { muntaPantalla } from './js/pantalla.js';
+      import { muntaMobil } from './js/mobil.js';
+      import { muntaComandament } from './js/comandament.js';
+      import { personesDemo } from './js/persones-demo.js';
+
+      const canal = creaCanal({ mode: 'memoria' });
+      muntaPantalla(document.getElementById('pantalla'), { canal, persones: personesDemo });
+      muntaComandament(document.getElementById('comandament'), { canal, persones: personesDemo });
+
+      const llista = document.getElementById('mobils');
+      for (const p of personesDemo.slice(0, 6)) {
+        const li = document.createElement('li');
+        li.innerHTML = `<div class="marc-mobil"><div class="pantalleta"></div></div><p class="nom-mobil"></p>`;
+        li.querySelector('.nom-mobil').textContent = p.nom;
+        llista.append(li);
+        muntaMobil(li.querySelector('.pantalleta'), { canal, persona: p.id });
+      }
+    </script>
+  </body>
+</html>

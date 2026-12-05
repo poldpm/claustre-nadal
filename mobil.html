@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <title>·</title>
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/mobil.css" />
+    <style>
+      html,
+      body {
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #mobil {
+        position: fixed;
+        inset: 0;
+      }
+      .missatge {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        width: min(80vw, 320px);
+        margin: 0;
+        transform: translate(-50%, -50%);
+        font-size: 15px;
+        line-height: 1.5;
+        text-align: center;
+        color: #5c4a4e;
+        transition: opacity 1.5s ease;
+        pointer-events: none;
+      }
+      .missatge.fora {
+        opacity: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="mobil"></main>
+    <p class="missatge" id="missatge">Ja està. Deixa el mòbil a la taula, amb la pantalla cap amunt.</p>
+
+    <script src="vendor/NoSleep.min.js"></script>
+    <script type="module">
+      import { creaCanal } from './js/canal.js';
+      import { muntaMobil } from './js/mobil.js';
+
+      const persona = new URLSearchParams(location.search).get('p');
+      const canal = creaCanal({ mode: 'local' });
+      muntaMobil(document.getElementById('mobil'), { canal, persona });
+
+      // ---- Que el mòbil no s'adormi ----
+      const missatge = document.getElementById('missatge');
+      let pany = null;
+
+      async function desperta() {
+        if (!('wakeLock' in navigator)) return false;
+        try {
+          pany = await navigator.wakeLock.request('screen');
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function amagaMissatge(ms) {
+        setTimeout(() => missatge.classList.add('fora'), ms);
+      }
+
+      // Si el mòbil no deixa mantenir-se despert sense un toc, es demana aquest únic toc.
+      function demanaUnToc() {
+        missatge.textContent = 'Toca la pantalla un cop i deixa el mòbil a la taula, amb la pantalla cap amunt.';
+        missatge.classList.remove('fora');
+        const toc = async () => {
+          const ok = await desperta();
+          if (!ok && window.NoSleep) new window.NoSleep().enable();
+          missatge.textContent = 'Ja està.';
+          amagaMissatge(1500);
+        };
+        addEventListener('pointerdown', toc, { once: true });
+      }
+
+      (async () => {
+        if (await desperta()) amagaMissatge(6000);
+        else demanaUnToc();
+      })();
+
+      // Quan el mòbil torna a primer pla, es torna a demanar.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && (!pany || pany.released)) desperta();
+      });
+    </script>
+  </body>
+</html>

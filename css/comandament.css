@@ -1,0 +1,229 @@
+/* El comandament d'en Pol (pensat per al mòbil) */
+
+.comandament {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e5);
+  padding: var(--e5) var(--e4) var(--e6);
+  background: var(--negre);
+  color: var(--paper);
+}
+
+.comandament .cap {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e3);
+}
+
+.comandament .titol {
+  margin: 0;
+  font-family: var(--f-titol);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.comandament .fase {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  margin: 0;
+  font-size: 14px;
+  color: var(--paper-2);
+  text-align: right;
+}
+
+.comandament .fase::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--paper-3);
+}
+
+.comandament[data-fase='llums'] .fase::before {
+  background: var(--llum);
+  box-shadow: 0 0 10px var(--llum);
+}
+
+.comandament[data-fase='final'] .fase::before {
+  background: var(--paper);
+}
+
+/* Botons */
+.comandament .boto {
+  min-height: 48px;
+  padding: var(--e3) var(--e4);
+  border: 1px solid transparent;
+  border-radius: var(--radi);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    background-color var(--rapid),
+    border-color var(--rapid),
+    opacity var(--rapid);
+}
+
+.comandament .boto:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.comandament .principal {
+  min-height: 64px;
+  background: var(--granat);
+  color: #fff;
+  font-family: var(--f-titol);
+  font-size: 20px;
+}
+
+.comandament .principal:hover {
+  background: #96002a;
+}
+
+.comandament .secundari {
+  background: var(--negre-2);
+  border-color: var(--linia);
+}
+
+.comandament .secundari:not(:disabled):hover {
+  border-color: var(--paper-3);
+}
+
+.comandament .final {
+  background: transparent;
+  border-color: var(--vermell);
+  color: #fff;
+  font-family: var(--f-titol);
+  font-size: 18px;
+}
+
+.comandament .final[data-confirmant],
+.comandament .discret[data-confirmant] {
+  background: var(--vermell);
+  border-color: var(--vermell);
+  color: #fff;
+}
+
+.comandament .discret {
+  background: none;
+  color: var(--paper-2);
+  font-weight: 500;
+}
+
+/* Llista de persones */
+.comandament .persones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+}
+
+.comandament .barra {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+}
+
+.comandament .cerca {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--e4);
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--negre-2);
+}
+
+.comandament .cerca::placeholder {
+  color: var(--paper-3);
+}
+
+.comandament .compte {
+  flex: none;
+  margin: 0;
+  font-size: 14px;
+  color: var(--paper-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.comandament .avis,
+.comandament .buit {
+  margin: 0;
+  font-size: 14px;
+  color: var(--paper-3);
+}
+
+.comandament .graella {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--e2);
+}
+
+.comandament .nom {
+  min-height: 52px;
+  padding: var(--e2) var(--e2);
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--negre-3);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    background-color var(--rapid),
+    border-color var(--rapid),
+    opacity var(--rapid);
+}
+
+.comandament .nom:not(:disabled):hover {
+  border-color: var(--paper-3);
+}
+
+.comandament .nom:not(:disabled):active {
+  background: var(--granat);
+}
+
+.comandament .nom:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.comandament .nom.agafat {
+  position: relative;
+  opacity: 1;
+  background: var(--granat-fosc);
+  border-color: var(--granat);
+  color: #ffd8cf;
+}
+
+.comandament .nom.agafat::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--llum);
+  box-shadow: 0 0 8px var(--llum);
+}
+
+.comandament .extres {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--e2);
+}
+
+.comandament .peu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  padding-top: var(--e4);
+  border-top: 1px solid var(--linia);
+}

@@ -1,0 +1,74 @@
+/* La llum del mòbil */
+
+.mobil {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+}
+
+.mobil .llum {
+  position: absolute;
+  inset: -12%;
+  opacity: 0;
+  transform: scale(0.92);
+  transition:
+    opacity 1.6s ease,
+    transform 1.6s ease;
+}
+
+.mobil .llum::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    #ffe4da 0%,
+    #ff8a78 12%,
+    #f2283f 32%,
+    #a5072a 56%,
+    #3c0010 80%,
+    #000 100%
+  );
+  animation: respira 3.8s ease-in-out infinite;
+  animation-delay: var(--fase, 0s);
+}
+
+@keyframes respira {
+  0%,
+  100% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.07);
+  }
+}
+
+.mobil[data-llum='encesa'] .llum {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* La mestra se l'emporta: la llum s'encongeix i marxa cap amunt */
+.mobil[data-llum='agafada'] .llum {
+  opacity: 0;
+  transform: translateY(-40%) scale(0.2);
+  transition:
+    opacity 0.9s ease-in,
+    transform 1s cubic-bezier(0.6, 0, 0.4, 1);
+}
+
+.mobil[data-llum='final'] .llum {
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 1.2s ease,
+    transform 1.4s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobil .llum::before {
+    animation: none;
+  }
+}

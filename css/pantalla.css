@@ -1,0 +1,196 @@
+/* La pantalla gran */
+
+.pantalla {
+  position: relative;
+  overflow: hidden;
+  background: var(--negre);
+  contain: strict;
+}
+
+.pantalla .escenari {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 0 0;
+}
+
+.pantalla .halo,
+.pantalla .lletres {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  opacity: 0;
+  transition: opacity 3.2s ease;
+}
+
+/* La resplendor de la paraula */
+.pantalla .halo {
+  filter: blur(26px);
+}
+
+.pantalla .halo.visible {
+  opacity: 0.42;
+}
+
+/* La forma neta de les lletres, molt fosca, perquè la paraula es llegeixi de lluny */
+.pantalla .lletres.visible {
+  opacity: 0.2;
+}
+
+.pantalla .noms,
+.pantalla .punts,
+.pantalla .arribades {
+  position: absolute;
+  inset: 0;
+}
+
+/* Cada nom dins de les lletres */
+.pantalla .nom {
+  position: absolute;
+  white-space: pre;
+  font-family: var(--f-titol);
+  font-weight: 600;
+  color: #ffd8cf;
+  opacity: 0;
+  transition:
+    opacity 900ms ease,
+    text-shadow 900ms ease;
+}
+
+.pantalla .nom.encesa {
+  opacity: 0.88;
+  text-shadow:
+    0 0 6px rgba(255, 70, 80, 0.75),
+    0 0 18px rgba(224, 0, 63, 0.55);
+}
+
+.pantalla .nom.propia {
+  color: #fff6f2;
+  opacity: 1;
+  text-shadow:
+    0 0 6px rgba(255, 110, 110, 0.95),
+    0 0 20px rgba(255, 40, 70, 0.8),
+    0 0 42px rgba(224, 0, 63, 0.5);
+}
+
+.pantalla .nom.arriba {
+  animation: espurna 1.6s ease-out;
+}
+
+@keyframes espurna {
+  0% {
+    text-shadow:
+      0 0 10px #fff,
+      0 0 30px rgba(255, 80, 90, 1),
+      0 0 70px rgba(224, 0, 63, 0.9);
+  }
+}
+
+.pantalla.es-final .nom.encesa {
+  animation: titil 5.5s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+}
+
+@keyframes titil {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.62;
+  }
+}
+
+/* Llum sense nom: un punt dins d'una lletra */
+.pantalla .punt {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #ff6a6a 35%, rgba(224, 0, 63, 0) 70%);
+  box-shadow: 0 0 22px 6px rgba(255, 40, 70, 0.55);
+  transition: opacity 2s ease 1.5s;
+}
+
+.pantalla.es-final .punt {
+  opacity: 0;
+}
+
+/* El nom que arriba al centre i viatja fins al seu lloc */
+.pantalla .arribada {
+  position: absolute;
+  left: 960px;
+  top: 540px;
+  min-width: 1px;
+  min-height: 1px;
+  transform: translate(-50%, -50%);
+  transform-origin: 50% 50%;
+}
+
+.pantalla .orbe {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 360px;
+  height: 360px;
+  margin: -180px 0 0 -180px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 190, 180, 0.85) 7%,
+    rgba(255, 59, 74, 0.6) 22%,
+    rgba(224, 0, 63, 0.22) 42%,
+    rgba(224, 0, 63, 0) 68%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pantalla .nom-gran {
+  position: relative;
+  white-space: pre;
+  font-family: var(--f-titol);
+  font-weight: 600;
+  font-size: 128px;
+  line-height: 1.2;
+  color: #fff6f2;
+  text-shadow:
+    0 0 14px rgba(255, 110, 110, 0.95),
+    0 0 40px rgba(255, 40, 70, 0.75),
+    0 0 90px rgba(224, 0, 63, 0.5);
+}
+
+.pantalla .nom-gran span {
+  display: inline-block;
+  opacity: 0;
+  animation: lletra 700ms cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+@keyframes lletra {
+  from {
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pantalla .nom-gran span {
+    animation: none;
+    opacity: 1;
+  }
+  .pantalla.es-final .nom.encesa,
+  .pantalla .nom.arriba {
+    animation: none;
+  }
+}

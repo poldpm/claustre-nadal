@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#050304" />
+    <title>Comandament · Llums del claustre</title>
+    <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/comandament.css" />
+    <style>
+      #comandament {
+        max-width: 560px;
+        min-height: 100vh;
+        margin: 0 auto;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="comandament"></main>
+    <script type="module">
+      import { creaCanal } from './js/canal.js';
+      import { muntaComandament } from './js/comandament.js';
+      import { personesDemo } from './js/persones-demo.js';
+
+      const canal = creaCanal({ mode: 'local' });
+      muntaComandament(document.getElementById('comandament'), { canal, persones: personesDemo });
+    </script>
+  </body>
+</html>
