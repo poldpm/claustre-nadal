@@ -1,2 +1,5 @@
 .DS_Store
 node_modules/
+
+# Registres de l'emulador de Firebase
+*-debug.log
