@@ -5,7 +5,7 @@
 // vores, quadrats ni esglaons. Un gra finíssim, d'una sola unitat de color, trenca els
 // esglaons que fan els vermells foscos a les pantalles dels mòbils.
 //
-//   creaLlum(contenidor) → { posa(estat) }   estat: 'apagat' | 'encesa' | 'agafada' | 'final'
+//   creaLlum(contenidor) → { posa(estat, { durada }) }   estat: 'apagat' | 'encesa' | 'agafada' | 'final'
 //
 // Si el mòbil no té WebGL, torna null i el mòbil fa servir la llum CSS de recanvi.
 
@@ -181,7 +181,8 @@ export function creaLlum(contenidor) {
     animacions.push({ prop, de: v[prop], a, inici: performance.now() + retard, durada, corba });
   }
 
-  function posa(nou) {
+  // durada (opcional): quant ha de trigar a apagar-se al final, perquè tots els mòbils acabin alhora.
+  function posa(nou, { durada = 1400 } = {}) {
     if (nou === estat) return;
     const abans = estat;
     estat = nou;
@@ -200,8 +201,8 @@ export function creaLlum(contenidor) {
       anima('recull', 1, 950, corbes.entra);
       anima('llum', 0, 320, corbes.entra, 860);
     } else if (nou === 'final') {
-      anima('llum', 0, 1400, corbes.suau);
-      anima('obre', 0.65, 1400, corbes.suau);
+      anima('llum', 0, durada, corbes.suau);
+      anima('obre', 0.65, durada, corbes.suau);
     } else {
       anima('llum', 0, 600, corbes.suau);
     }

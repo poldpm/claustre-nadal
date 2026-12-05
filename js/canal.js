@@ -16,6 +16,10 @@
 
 export const estatInicial = () => ({ fase: 'espera', rev: 0, agafades: [] });
 
+// Quan arriba l'ordre del final, tots els mòbils són negres al cap d'aquest temps (ms),
+// i just aleshores la pantalla comença ESCORIAL.
+export const APAGAT_FINAL = 1900;
+
 export function creaCanal({ mode = 'local', sala = 'claustre-nadal' } = {}) {
   if (mode === 'memoria') return canalMemoria();
   if (mode === 'local') return canalLocal(sala);

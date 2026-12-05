@@ -23,7 +23,7 @@
   width: 1920px;
   height: 1080px;
   opacity: 0;
-  transition: opacity 4s ease-in-out;
+  transition: opacity 3.5s ease; /* comença a veure's de seguida i acaba suau */
 }
 
 /* La resplendor de la paraula */

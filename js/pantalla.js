@@ -5,6 +5,7 @@
 // perquè quedi igual a qualsevol projector.
 
 import { atzar, barreja, espera, pocMoviment } from './util.js';
+import { APAGAT_FINAL } from './canal.js';
 
 const W = 1920;
 const H = 1080;
@@ -186,10 +187,10 @@ export async function muntaPantalla(
   }
 
   // ---- El final: primer tota la sala a les fosques, després ESCORIAL ----
-  // Els mòbils s'apaguen en 2,3 s com a molt (fins a 0,9 s d'espera i 1,4 s de fosa) i la xarxa hi
-  // afegeix una mica. Quan tot és negre, uns segons de foscor total i comença a aparèixer la paraula.
-  const FINS_QUE_TOT_ES_FOSC = 2800;
-  const FOSCOR = 2400;
+  // Tots els mòbils arriben al negre alhora, APAGAT_FINAL després de l'ordre (vegeu mobil.js).
+  // Els darrers 200 ms de la fosa ja es veuen negres, i la paraula triga una mica a fer-se veure:
+  // així, entre l'últim mòbil apagat i ESCORIAL hi ha menys de mig segon de foscor.
+  const INICI_ESCORIAL = APAGAT_FINAL - 200;
 
   function comencaFinal() {
     const torn = reinicis;
@@ -198,7 +199,7 @@ export async function muntaPantalla(
     for (const p of disseny.placats) p.el.classList.remove('encesa', 'propia', 'arriba');
     setTimeout(() => {
       if (torn === reinicis) ferFinal(false);
-    }, FINS_QUE_TOT_ES_FOSC + FOSCOR);
+    }, INICI_ESCORIAL);
   }
 
   function ferFinal(directe) {
@@ -223,7 +224,7 @@ export async function muntaPantalla(
     const r = atzar(llavor + 2);
     const torn = reinicis;
     for (const p of pendents) {
-      const retard = 900 + (p.x / W) * 2800 + r() * 900;
+      const retard = 300 + (p.x / W) * 2800 + r() * 900;
       setTimeout(() => {
         if (torn === reinicis) p.el.classList.add('encesa');
       }, retard);
