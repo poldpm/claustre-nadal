@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ca">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#050304" />
+    <title>Noms i targetes · Llums del claustre</title>
+    <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/porta.css" />
+    <link rel="stylesheet" href="css/noms.css" />
+    <link rel="modulepreload" href="vendor/firebase.mjs" />
+  </head>
+  <body>
+    <main id="noms"></main>
+    <script type="module">
+      import { db, sala, enllac } from './js/fb.js';
+      import { portaPol } from './js/porta.js';
+      import { muntaNoms } from './js/noms.js';
+      import { ref, get, set } from './vendor/firebase.mjs';
+
+      await portaPol(document.body);
+
+      const arrel = document.getElementById('noms');
+      const lloc = ref(db, `sales/${sala}/persones`);
+      let desades;
+      try {
+        desades = (await get(lloc)).val();
+      } catch (err) {
+        // Sense la llista desada no es pot continuar: es crearien codis nous i les targetes ja impreses no anirien.
+        console.warn('[llums] persones', err);
+        arrel.className = 'noms';
+        arrel.innerHTML = `<h1 class="titol">Noms i targetes</h1>
+          <p class="desat" data-error>No s’han pogut llegir els noms desats. Mira la connexió i torna a carregar la pàgina.</p>`;
+        throw err;
+      }
+
+      muntaNoms(arrel, {
+        desades,
+        desa: (persones) => set(lloc, persones),
+        enllacMobil: (id) => enllac('mobil.html', { p: id }),
+      });
+    </script>
+  </body>
+</html>

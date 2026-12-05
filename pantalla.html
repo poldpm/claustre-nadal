@@ -58,7 +58,9 @@
       const usuari = await portaPol(document.body);
       const { persones } = await llegeixPersones(sala, personesDemo);
       const canal = creaCanalFirebase({ sala });
-      muntaPantalla(document.getElementById('pantalla'), { canal, persones });
+      // A la pantalla hi surt el nom curt («Marta P.»); al comandament, el sencer.
+      const perPantalla = persones.map((p) => ({ id: p.id, nom: p.curt || p.nom }));
+      muntaPantalla(document.getElementById('pantalla'), { canal, persones: perPantalla });
       anunciaPresencia({ sala, uid: usuari.uid, tipus: 'pantalla' });
 
       // El ratolí i el botó de pantalla completa només surten quan es mou el ratolí.

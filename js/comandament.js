@@ -10,7 +10,7 @@ const TEXTOS_FASE = {
   final: 'ESCORIAL a la pantalla',
 };
 
-// senyals (opcional): funció que rep un callback i l'avisa amb una llista de { text, alerta }
+// senyals (opcional): funció que rep un callback i l'avisa amb una llista de { text, alerta, href }
 // per ensenyar l'estat de la connexió, la pantalla i els mòbils.
 export function muntaComandament(arrel, { canal, persones, senyals = null }) {
   const perId = new Map(persones.map((p) => [p.id, p]));
@@ -123,9 +123,14 @@ export function muntaComandament(arrel, { canal, persones, senyals = null }) {
     senyals((items) => {
       llista.hidden = !items.length;
       llista.replaceChildren(
-        ...items.map(({ text, alerta }) => {
+        ...items.map(({ text, alerta, href }) => {
           const li = document.createElement('li');
-          li.textContent = text;
+          if (href) {
+            const a = document.createElement('a');
+            a.href = href;
+            a.textContent = text;
+            li.append(a);
+          } else li.textContent = text;
           if (alerta) li.dataset.alerta = '';
           return li;
         }),

@@ -80,6 +80,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+.comandament .senyals a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
 .comandament .senyals li[data-alerta] {
   border-color: var(--vermell);
   background: rgb(224 0 63 / 0.14);

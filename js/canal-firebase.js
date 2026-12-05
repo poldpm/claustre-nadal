@@ -7,7 +7,7 @@
 //
 // Dades a la base:
 //   sales/<sala>/estat       { fase, rev, agafades }      la llegeix tothom, l'escriu en Pol
-//   sales/<sala>/persones    [{ id, nom }]                només la llegeix en Pol
+//   sales/<sala>/persones    { <id>: { id, nom, curt, o } }  només la llegeix en Pol
 //   sales/<sala>/presencia   <usuari>/<connexió>: { tipus, p, t }   qui està connectat
 
 import {
@@ -143,16 +143,21 @@ export function escoltaPresencia(sala, fn, enError) {
   );
 }
 
-// Els noms de tot el claustre. Si encara no s'han carregat, es fan servir els de prova.
+// Els noms de tot el claustre. Si encara no se n'ha desat cap, es fan servir els de prova.
+// Si no es poden llegir, es torna a provar uns quants cops abans de rendir-s'hi.
 export async function llegeixPersones(sala, personesDemo) {
-  try {
-    const v = (await get(ref(db, `sales/${sala}/persones`))).val();
-    const llista = (v ? Object.values(v) : []).filter(
-      (p) => p && typeof p.id === 'string' && typeof p.nom === 'string' && p.nom.trim(),
-    );
-    if (llista.length) return { persones: llista, demo: false };
-  } catch (err) {
-    console.warn('[llums] persones', err);
+  for (let intent = 0; intent < 4; intent++) {
+    try {
+      const v = (await get(ref(db, `sales/${sala}/persones`))).val();
+      const llista = (v ? Object.values(v) : []).filter(
+        (p) => p && typeof p.id === 'string' && typeof p.nom === 'string' && p.nom.trim(),
+      );
+      if (llista.length) return { persones: llista, demo: false };
+      break;
+    } catch (err) {
+      console.warn('[llums] persones', err);
+      await new Promise((r) => setTimeout(r, 1500));
+    }
   }
   return { persones: personesDemo, demo: true };
 }

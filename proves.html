@@ -57,11 +57,17 @@
         font-weight: 700;
         font-size: 14px;
       }
+      .nota {
+        max-width: 62ch;
+        margin: 0;
+        color: var(--paper-2);
+      }
       .passos strong {
         color: var(--paper);
         font-weight: 600;
       }
-      .passos a {
+      .passos a,
+      .nota a {
         color: var(--paper);
       }
       h2 {
@@ -131,6 +137,7 @@
         <li>Escaneja els mòbils amb altres telèfons i deixa'ls a la taula. Al comandament veuràs quants n'hi ha de connectats.</li>
         <li>Quan acabis, toca <strong>Torna a començar</strong> al comandament.</li>
       </ol>
+      <p class="nota">Aquests mòbils porten noms de prova. Els noms de debò i les targetes per imprimir són a <a id="enllac-noms" href="noms.html"><strong>Noms i targetes</strong></a>.</p>
 
       <section>
         <h2>Comandament</h2>
@@ -174,6 +181,7 @@
       }
 
       document.getElementById('enllac-pantalla').href = enllac('pantalla.html');
+      document.getElementById('enllac-noms').href = enllac('noms.html');
       document.getElementById('graella-pol').append(
         targeta(enllac('comandament.html'), 'Comandament', 'el teu mòbil', 'comandament'),
       );

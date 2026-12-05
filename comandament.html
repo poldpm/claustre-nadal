@@ -22,7 +22,7 @@
   <body>
     <main id="comandament"></main>
     <script type="module">
-      import { sala } from './js/fb.js';
+      import { sala, enllac } from './js/fb.js';
       import { portaPol } from './js/porta.js';
       import { creaCanalFirebase, escoltaPresencia, llegeixPersones } from './js/canal-firebase.js';
       import { muntaComandament } from './js/comandament.js';
@@ -47,7 +47,7 @@
           s.push(presencia.pantalla ? { text: 'Pantalla a punt' } : { text: 'Pantalla no connectada', alerta: true });
           s.push({ text: presencia.mobils === 1 ? '1 mòbil' : `${presencia.mobils} mòbils` });
         }
-        if (demo) s.push({ text: 'Noms de prova', alerta: true });
+        if (demo) s.push({ text: 'Noms de prova: posa els de debò', alerta: true, href: enllac('noms.html') });
         if (sala !== 'claustre-nadal') s.push({ text: `Sala: ${sala}` });
         if (error) s.push({ text: error, alerta: true });
         avisa(s);

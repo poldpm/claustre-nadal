@@ -1,0 +1,419 @@
+/* Noms i targetes (pàgina d'en Pol) */
+
+.noms {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e6);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--e5) var(--e4) var(--e7);
+}
+
+.noms .cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e2) var(--e4);
+}
+
+.noms .titol {
+  margin: 0;
+  font-family: var(--f-titol);
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.noms .estat-general {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  margin: 0;
+  font-size: 14px;
+  color: var(--paper-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.noms .estat-general::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--paper-3);
+}
+
+.noms[data-estat='desat'] .estat-general::before {
+  background: var(--llum);
+  box-shadow: 0 0 10px var(--llum);
+}
+
+.noms[data-estat='canvis'] .estat-general {
+  color: #ffd8cf;
+}
+
+.noms[data-estat='canvis'] .estat-general::before {
+  background: var(--paper);
+}
+
+/* Passos */
+.noms .pas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--e3);
+}
+
+.noms .pas-titol {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  margin: 0;
+  font-family: var(--f-titol);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.noms .num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--granat);
+  border-radius: 50%;
+  font-family: var(--f-text);
+  font-weight: 600;
+  font-size: 14px;
+  color: #ffd8cf;
+}
+
+.noms .ajuda,
+.noms .resum,
+.noms .buit,
+.noms .desat,
+.noms .avis-targetes {
+  max-width: 60ch;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--paper-2);
+}
+
+.noms .resum {
+  color: var(--paper-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.noms .desat:empty,
+.noms .resum:empty {
+  display: none;
+}
+
+.noms .desat[data-alerta],
+.noms .desat[data-error],
+.noms .avis-targetes {
+  color: #ffd8cf;
+}
+
+.noms .llista {
+  width: 100%;
+  min-height: 200px;
+  padding: var(--e3) var(--e4);
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--negre-2);
+  color: var(--paper);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.noms .llista::placeholder {
+  color: var(--paper-3);
+}
+
+/* Taula: nom sencer → nom curt */
+.noms .taula {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--negre-2);
+  overflow: hidden;
+}
+
+.noms .taula:empty {
+  display: none;
+}
+
+/* Línia a dalt de cada fila; la de la primera queda amagada sota la vora */
+.noms .taula li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--e3);
+  min-height: 52px;
+  margin-top: -1px;
+  padding: var(--e1) var(--e2) var(--e1) var(--e4);
+  border-top: 1px solid var(--linia);
+  background: var(--negre-2);
+}
+
+@media (min-width: 640px) {
+  .noms .taula {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .noms .taula li:nth-child(odd) {
+    border-right: 1px solid var(--linia);
+  }
+}
+
+.noms .taula li[data-alerta] {
+  background: rgb(224 0 63 / 0.14);
+}
+
+.noms .complet {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--paper-2);
+  overflow-wrap: anywhere;
+}
+
+.noms .curt {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--e3);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--negre-3);
+  font-family: var(--f-titol);
+  font-weight: 600;
+  font-size: 18px;
+  color: #fff6f2;
+  transition: border-color var(--rapid);
+}
+
+.noms .curt:hover {
+  border-color: var(--linia);
+}
+
+.noms .curt:focus-visible {
+  outline: none;
+  border-color: var(--paper);
+}
+
+.noms .curt[aria-invalid='true'] {
+  border-color: var(--vermell);
+}
+
+.noms .buit[hidden] {
+  display: none;
+}
+
+/* Botons */
+.noms .boto {
+  min-height: 56px;
+  padding: var(--e3) var(--e5);
+  border: 1px solid transparent;
+  border-radius: var(--radi);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    background-color var(--rapid),
+    opacity var(--rapid);
+}
+
+.noms .principal {
+  align-self: flex-start;
+  min-width: 200px;
+  background: var(--granat);
+  color: #fff;
+  font-family: var(--f-titol);
+  font-size: 18px;
+}
+
+.noms .principal:not(:disabled):hover {
+  background: #96002a;
+}
+
+.noms .boto:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.noms .avis-targetes[hidden] {
+  display: none;
+}
+
+/* Vista prèvia dels fulls */
+.noms .previa {
+  --escala: 0.4;
+  margin-top: var(--e2);
+}
+
+.noms .fulls {
+  display: grid;
+  gap: calc(24px / var(--escala));
+  width: 210mm;
+  zoom: var(--escala);
+}
+
+.noms .fulls:empty {
+  display: none;
+}
+
+.noms .full {
+  box-shadow: 0 0 0 calc(1px / var(--escala)) var(--linia);
+}
+
+/* ---- Els fulls A4 i les targetes (a la pantalla i en paper) ---- */
+
+.full {
+  display: grid;
+  grid-template-columns: repeat(3, 70mm);
+  grid-template-rows: repeat(3, 99mm);
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  background: #fff;
+  color: #1a0f12;
+  color-scheme: light;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.targeta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 9mm 8mm 8mm;
+  border: 0 dashed #b9b1af;
+}
+
+/* Línies de tall només entre targetes */
+.targeta:not(:nth-child(3n)) {
+  border-right-width: 0.3mm;
+}
+
+.targeta:nth-child(-n + 6) {
+  border-bottom-width: 0.3mm;
+}
+
+.targeta .punt {
+  position: absolute;
+  top: 7.6mm;
+  right: 6mm;
+  width: 7mm;
+  height: 7mm;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e0003f 0 19%, rgb(224 0 63 / 0.32) 25%, rgb(224 0 63 / 0.14) 36%, rgb(224 0 63 / 0.05) 50%, rgb(224 0 63 / 0) 70%);
+}
+
+.targeta .t-nom {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding-right: 6mm;
+  font-family: var(--f-titol);
+  font-weight: 700;
+  font-size: var(--mida-nom, 26px);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  color: #1a0f12;
+}
+
+.targeta .t-nom span {
+  white-space: nowrap;
+}
+
+.targeta .t-nom span + span {
+  font-weight: 500;
+  color: #5a4a4e;
+}
+
+.targeta .t-qr {
+  width: 40mm;
+  height: 40mm;
+  margin: auto 0;
+}
+
+.targeta .t-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  shape-rendering: crispEdges;
+}
+
+.targeta .t-qr path {
+  fill: #000;
+}
+
+.targeta .t-text,
+.targeta .t-nota {
+  margin: 0;
+  font-family: var(--f-text);
+  font-size: 7.5pt;
+  line-height: 1.35;
+  color: #3b2e31;
+}
+
+.targeta .t-nota {
+  margin-top: 1.2mm;
+  font-weight: 600;
+  color: #810023;
+}
+
+/* ---- Impressió: només els fulls ---- */
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  .noms {
+    display: block;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .noms > :not(.pas-targetes),
+  .pas-targetes > :not(.previa),
+  .porta {
+    display: none !important;
+  }
+
+  .noms .previa {
+    margin: 0;
+  }
+
+  .noms .fulls {
+    display: block;
+    zoom: 1;
+  }
+
+  .noms .full {
+    box-shadow: none;
+    break-after: page;
+  }
+
+  .noms .full:last-child {
+    break-after: auto;
+  }
+}
