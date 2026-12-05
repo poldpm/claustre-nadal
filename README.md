@@ -12,6 +12,14 @@ Activitat del claustre del 16 de desembre de 2026 (grup d'en Pol).
 
 Totes accepten `?sala=<nom>` per fer proves en una sala apart (per defecte, `claustre-nadal`).
 
+## Com va una llum
+
+1. La mestra toca un mestre amb el polze encès. En Pol toca aquell nom al comandament: el mòbil de la persona s'apaga (la llum es recull en un punt i desapareix) i la llum queda «a la mà».
+2. La mestra camina fins a la pantalla i la toca. En Pol toca el botó gran «A la pantalla»: hi apareix la llum amb el nom.
+3. «Desfés» va enrere un pas: de la pantalla torna a la mà, i de la mà torna al mòbil.
+
+La llum del mòbil es dibuixa amb WebGL (`js/llum.js`); si un mòbil no en té, n'hi ha una de recanvi feta amb CSS.
+
 ## Firebase
 
 Projecte personal d'en Pol `claustre-nadal`, Realtime Database a `europe-west1` (Bèlgica).

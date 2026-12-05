@@ -127,6 +127,7 @@
   border: 1px solid var(--linia);
   border-radius: 16px;
   overflow: hidden;
+  overflow: clip; /* deixa que la barra de les llums a la mà s'enganxi a baix */
 }
 
 .zona-comandament .zona-titol {
@@ -177,8 +178,9 @@
     top: var(--e5);
   }
 
+  /* Prou baix perquè la barra de les llums a la mà es vegi sense haver de baixar la pàgina */
   .marc-comandament {
-    max-height: calc(100vh - 96px);
+    max-height: calc(100vh - 230px);
     overflow-y: auto;
   }
 }

@@ -226,7 +226,9 @@ export async function muntaPantalla(
     if (estat.fase === 'espera' && (mostrades.size || cua.length || finalFet || finalDemanat)) {
       reiniciaTot();
     }
-    const claus = new Set(estat.agafades.map((a) => a.k));
+    // Les llums que encara són a la mà de la mestra no surten a la pantalla.
+    const visibles = estat.agafades.filter((a) => a.en !== 'ma');
+    const claus = new Set(visibles.map((a) => a.k));
     for (const [k, el] of mostrades) {
       if (!claus.has(k)) {
         apaga(el);
@@ -234,7 +236,7 @@ export async function muntaPantalla(
       }
     }
     cua = cua.filter((a) => claus.has(a.k));
-    for (const a of estat.agafades) {
+    for (const a of visibles) {
       if (mostrades.has(a.k) || cua.some((c) => c.k === a.k)) continue;
       if (primeraVegada) encenDirecte(a);
       else cua.push(a);

@@ -33,14 +33,29 @@ export function normalitza(v) {
     rev: Number.isFinite(v.rev) ? v.rev : 0,
     agafades: llista
       .filter((a) => a && typeof a.k === 'string')
-      .map((a) => ({ id: typeof a.id === 'string' ? a.id : null, k: a.k })),
+      .map((a) => {
+        const llum = {
+          id: typeof a.id === 'string' ? a.id : null,
+          k: a.k,
+          en: a.en === 'ma' ? 'ma' : 'pantalla',
+          a: Number.isFinite(a.a) ? a.a : 0,
+        };
+        if (llum.en === 'pantalla') llum.p = Number.isFinite(a.p) ? a.p : llum.a;
+        return llum;
+      }),
   };
 }
 
 const perGuardar = (e) => ({
   fase: e.fase,
   rev: e.rev,
-  agafades: e.agafades.map((a) => (a.id ? { id: a.id, k: a.k } : { k: a.k })),
+  agafades: e.agafades.map((a) => ({
+    ...(a.id ? { id: a.id } : {}),
+    k: a.k,
+    en: a.en,
+    a: a.a,
+    ...(a.en === 'pantalla' ? { p: a.p } : {}),
+  })),
 });
 
 export function creaCanalFirebase({ sala }) {

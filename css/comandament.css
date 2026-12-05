@@ -253,6 +253,116 @@
   box-shadow: 0 0 8px var(--llum);
 }
 
+.comandament .nom.a-la-ma {
+  opacity: 1;
+  border-color: var(--vermell);
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 1px var(--vermell),
+    0 0 14px rgb(224 0 63 / 0.35);
+}
+
+/* Llums a la mà de la mestra: barra enganxada a baix, a l'abast del polze */
+.comandament .ma {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: grid;
+  gap: var(--e2);
+  margin: 0 calc(var(--e4) * -1);
+  padding: var(--e3) var(--e4) calc(var(--e3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--linia);
+  background: rgb(5 3 4 / 0.94);
+  box-shadow: 0 -16px 32px rgb(0 0 0 / 0.6);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.comandament .ma[hidden] {
+  display: none;
+}
+
+.comandament .ma-titol {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--paper-2);
+}
+
+.comandament .ma-titol span {
+  color: var(--paper-3);
+}
+
+.comandament .ma-botons {
+  display: grid;
+  gap: var(--e2);
+}
+
+.comandament .arriba {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e3);
+  min-height: 64px;
+  padding: var(--e3) var(--e4);
+  background: var(--granat);
+  color: #fff;
+  text-align: left;
+}
+
+.comandament .arriba:hover {
+  background: #96002a;
+}
+
+.comandament .arriba:active {
+  background: var(--vermell);
+}
+
+.comandament .arriba-nom {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e3);
+  min-width: 0;
+  font-family: var(--f-titol);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.comandament .arriba-nom::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 10px 2px var(--llum),
+    0 0 22px 6px rgb(255 59 74 / 0.5);
+  animation: polze 1.6s ease-in-out infinite;
+}
+
+.comandament .arriba-accio {
+  flex: none;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffd8cf;
+}
+
+@keyframes polze {
+  50% {
+    opacity: 0.55;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comandament .arriba-nom::before {
+    animation: none;
+  }
+}
+
 .comandament .extres {
   display: grid;
   grid-template-columns: 1fr 1fr;

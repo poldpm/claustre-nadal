@@ -1,10 +1,18 @@
 // El mòbil de cada mestre del públic: negre, s'encén quan comença la veu,
 // s'apaga quan la mestra n'agafa la llum, i s'apaga del tot al final.
 
+import { creaLlum } from './llum.js';
+
 export function muntaMobil(arrel, { canal, persona = null }) {
   arrel.classList.add('mobil');
-  arrel.innerHTML = '<div class="llum" aria-hidden="true"></div>';
-  arrel.querySelector('.llum').style.setProperty('--fase', `${(-Math.random() * 4).toFixed(2)}s`);
+
+  // La llum de debò (WebGL). Si el mòbil no en té, una de recanvi feta amb CSS.
+  const llum = creaLlum(arrel);
+  if (!llum) {
+    arrel.classList.add('sense-gl');
+    arrel.innerHTML = '<div class="llum" aria-hidden="true"></div>';
+    arrel.querySelector('.llum').style.setProperty('--fase', `${(-Math.random() * 4).toFixed(2)}s`);
+  }
 
   let actual = null;
   let rellotge;
@@ -24,6 +32,9 @@ export function muntaMobil(arrel, { canal, persona = null }) {
     }
     actual = vol;
     clearTimeout(rellotge);
-    rellotge = setTimeout(() => (arrel.dataset.llum = vol), retard);
+    rellotge = setTimeout(() => {
+      arrel.dataset.llum = vol;
+      llum?.posa(vol);
+    }, retard);
   });
 }

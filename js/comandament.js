@@ -1,7 +1,7 @@
-// El comandament d'en Pol: encén els mòbils, toca el nom de qui ha donat la llum
-// i dispara el final.
+// El comandament d'en Pol: encén els mòbils, toca el nom de qui ha donat la llum,
+// la porta a la pantalla quan la mestra hi arriba i dispara el final.
 
-import { ordres } from './canal.js';
+import { ordres, darreraAccio } from './canal.js';
 import { ordenaNoms } from './util.js';
 
 const TEXTOS_FASE = {
@@ -39,6 +39,11 @@ export function muntaComandament(arrel, { canal, persones, senyals = null }) {
         <button type="button" class="boto secundari" data-accio="sense-nom">Llum sense nom</button>
         <button type="button" class="boto secundari" data-accio="desfes">Desfés l'última</button>
       </div>
+    </section>
+
+    <section class="ma" aria-label="Llums a la mà de la mestra" hidden>
+      <p class="ma-titol">A la mà de la mestra <span>· toca quan toqui la pantalla</span></p>
+      <div class="ma-botons"></div>
     </section>
 
     <footer class="peu">
@@ -128,26 +133,60 @@ export function muntaComandament(arrel, { canal, persones, senyals = null }) {
     });
   }
 
+  const nomDe = (llum) => (llum.id ? perId.get(llum.id)?.nom || llum.id : 'Sense nom');
+
+  // Es reaprofiten els botons que ja hi són, perquè un toc no es perdi si arriba un canvi just abans.
+  const botonsMa = new Map();
+  function pintaMa(llista) {
+    const vives = new Set(llista.map((a) => a.k));
+    for (const [k, b] of botonsMa) {
+      if (!vives.has(k)) {
+        b.remove();
+        botonsMa.delete(k);
+      }
+    }
+    for (const a of llista) {
+      if (botonsMa.has(a.k)) continue;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'boto arriba';
+      b.innerHTML = '<span class="arriba-nom"></span><span class="arriba-accio">A la pantalla</span>';
+      b.querySelector('.arriba-nom').textContent = nomDe(a);
+      b.setAttribute('aria-label', `${nomDe(a)}: ja és a la pantalla`);
+      b.addEventListener('click', () => ordres.arriba(canal, a.k));
+      $('.ma-botons').append(b);
+      botonsMa.set(a.k, b);
+    }
+  }
+
   canal.escolta((e) => {
     arrel.removeAttribute('aria-busy');
     arrel.dataset.fase = e.fase;
     $('.fase').textContent = TEXTOS_FASE[e.fase] || '';
-    const agafats = new Set(e.agafades.map((a) => a.id).filter(Boolean));
+    const onEs = new Map(e.agafades.filter((a) => a.id).map((a) => [a.id, a.en]));
     for (const [id, b] of botons) {
-      const ja = agafats.has(id);
-      b.classList.toggle('agafat', ja);
-      b.disabled = ja || e.fase !== 'llums';
-      b.setAttribute('aria-pressed', ja ? 'true' : 'false');
+      const en = onEs.get(id);
+      b.classList.toggle('a-la-ma', en === 'ma');
+      b.classList.toggle('agafat', en === 'pantalla');
+      b.disabled = Boolean(en) || e.fase !== 'llums';
+      b.setAttribute('aria-pressed', en ? 'true' : 'false');
     }
     const senseNom = e.agafades.filter((a) => !a.id).length;
-    $('.compte').textContent = `${agafats.size} de ${persones.length}${senseNom ? ` · ${senseNom} sense nom` : ''}`;
+    $('.compte').textContent = `${onEs.size} de ${persones.length}${senseNom ? ` · ${senseNom} sense nom` : ''}`;
 
-    const ultima = e.agafades.at(-1);
+    // Llums a la mà: un botó gran per cadascuna, a baix de tot, a l'abast del polze.
+    const ma = e.fase === 'llums' ? e.agafades.filter((a) => a.en === 'ma') : [];
+    $('.ma').hidden = !ma.length;
+    pintaMa(ma);
+
+    const d = darreraAccio(e.agafades);
     const desfes = $('[data-accio="desfes"]');
-    desfes.disabled = e.fase !== 'llums' || !ultima;
-    desfes.textContent = ultima
-      ? `Desfés: ${ultima.id ? perId.get(ultima.id)?.nom : 'sense nom'}`
-      : "Desfés l'última";
+    desfes.disabled = e.fase !== 'llums' || !d;
+    desfes.textContent = !d
+      ? "Desfés l'última"
+      : d.tipus === 'arriba'
+        ? `Torna a la mà: ${nomDe(d.llum)}`
+        : `Desfés: ${nomDe(d.llum)}`;
 
     $('[data-accio="encen"]').hidden = e.fase !== 'espera';
     $('[data-accio="sense-nom"]').disabled = e.fase !== 'llums';
