@@ -160,6 +160,112 @@
   font-weight: 500;
 }
 
+/* El botó gran: «Comença» (veu i mòbils) o «Encén els mòbils» */
+.comandament .encen {
+  display: grid;
+  gap: var(--e2);
+}
+
+.comandament .encen[hidden],
+.comandament .veu[hidden],
+.comandament .veu-avis[hidden],
+.comandament .veu-barra[hidden],
+.comandament .encen-ajuda[hidden] {
+  display: none;
+}
+
+.comandament .encen-ajuda {
+  margin: 0;
+  font-size: 13px;
+  color: var(--paper-3);
+  text-align: center;
+}
+
+.comandament .principal[data-confirmant] {
+  background: var(--vermell);
+}
+
+/* La veu en off */
+.comandament .veu {
+  display: grid;
+  gap: var(--e2);
+  padding: var(--e3) var(--e4);
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--negre-2);
+}
+
+.comandament .veu-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e3);
+  min-height: 44px;
+}
+
+.comandament .veu-estat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  margin: 0;
+  font-size: 15px;
+  color: var(--paper-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.comandament .veu-estat::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--paper-3);
+}
+
+.comandament .veu[data-estat='sona'] .veu-estat {
+  color: var(--paper);
+}
+
+.comandament .veu[data-estat='sona'] .veu-estat::before {
+  background: var(--llum);
+  box-shadow: 0 0 10px var(--llum);
+}
+
+.comandament .veu-boto {
+  flex: none;
+  min-width: 112px;
+  min-height: 44px;
+  padding: var(--e2) var(--e4);
+}
+
+.comandament .veu[data-estat='pausa'] .veu-boto {
+  background: var(--granat);
+  border-color: var(--granat);
+  color: #fff;
+}
+
+.comandament .veu-barra {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--linia);
+  overflow: hidden;
+}
+
+.comandament .veu-barra span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--paper-2);
+  transition: width 500ms linear;
+}
+
+.comandament .veu-avis {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #ffd8cf;
+}
+
 /* Llista de persones */
 .comandament .persones {
   display: flex;

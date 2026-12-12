@@ -56,6 +56,7 @@
       import { muntaPantalla } from './js/pantalla.js';
       import { personesDemo } from './js/persones-demo.js';
       import { muntaCodiEscriure } from './js/codi-pantalla.js';
+      import { muntaVeuPantalla } from './js/veu.js';
 
       const usuari = await portaPol(document.body);
       const { persones } = await llegeixPersones(sala, personesDemo);
@@ -66,6 +67,8 @@
       anunciaPresencia({ sala, uid: usuari.uid, tipus: 'pantalla' });
       // Mentre les preguntes estan obertes, el codi per respondre-les.
       muntaCodiEscriure(document.body, { sala, canal, url: enllac('escriure.html') });
+      // La veu en off: sona aquí quan en Pol toca «Comença».
+      muntaVeuPantalla(document.body, { sala, canal });
 
       // El ratolí i el botó de pantalla completa només surten quan es mou el ratolí.
       let t;

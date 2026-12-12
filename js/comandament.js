@@ -12,7 +12,9 @@ const TEXTOS_FASE = {
 
 // senyals (opcional): funció que rep un callback i l'avisa amb una llista de { text, alerta, href }
 // per ensenyar l'estat de la connexió, la pantalla i els mòbils.
-export function muntaComandament(arrel, { canal, persones, senyals = null }) {
+// veu (opcional): la veu en off (vegeu veu.js). Si n'hi ha, el botó gran és «Comença»: la veu i els mòbils alhora.
+//   { escolta(fn), ara(), comenca(veu), pausa(sona), continua(sona), atura() }
+export function muntaComandament(arrel, { canal, persones, senyals = null, veu = null }) {
   const perId = new Map(persones.map((p) => [p.id, p]));
   const uid = Math.random().toString(36).slice(2, 8);
   arrel.classList.add('comandament');
@@ -24,7 +26,19 @@ export function muntaComandament(arrel, { canal, persones, senyals = null }) {
     </header>
     <ul class="senyals" aria-label="Estat de la sala" hidden></ul>
 
-    <button type="button" class="boto principal" data-accio="encen">Encén els mòbils</button>
+    <section class="veu" aria-label="Veu en off" hidden>
+      <div class="veu-fila">
+        <p class="veu-estat" aria-live="polite"></p>
+        <button type="button" class="boto secundari veu-boto" data-accio="pausa" hidden>Pausa</button>
+      </div>
+      <div class="veu-barra" aria-hidden="true"><span></span></div>
+      <p class="veu-avis" hidden></p>
+    </section>
+
+    <div class="encen">
+      <button type="button" class="boto principal" data-accio="encen">Encén els mòbils</button>
+      <p class="encen-ajuda" hidden>La veu i els mòbils alhora</p>
+    </div>
 
     <section class="persones" aria-label="Qui ha donat la llum">
       <div class="barra">
@@ -108,15 +122,98 @@ export function muntaComandament(arrel, { canal, persones, senyals = null }) {
     });
   };
 
-  $('[data-accio="encen"]').addEventListener('click', () => ordres.encen(canal));
+  // El botó gran: sense veu, encén els mòbils; amb veu, «Comença» (amb un segon toc, perquè no se n'escapi cap).
+  const encen = $('[data-accio="encen"]');
+  let ev = { veu: null, sona: null, pantalles: [] }; // l'estat de la veu
+  let fase = 'espera';
+  let tEncen;
+  const teVeu = () => Boolean(veu && ev.veu?.id);
+  const pintaEncen = () => {
+    encen.textContent = !teVeu() ? 'Encén els mòbils' : encen.dataset.confirmant ? 'Toca un altre cop per començar' : 'Comença';
+    $('.encen-ajuda').hidden = !teVeu();
+  };
+  encen.addEventListener('click', () => {
+    if (!teVeu()) return ordres.encen(canal);
+    if (!encen.dataset.confirmant) {
+      encen.dataset.confirmant = '1';
+      pintaEncen();
+      tEncen = setTimeout(() => {
+        delete encen.dataset.confirmant;
+        pintaEncen();
+      }, 3000);
+      return;
+    }
+    clearTimeout(tEncen);
+    delete encen.dataset.confirmant;
+    pintaEncen();
+    veu.comenca(ev.veu);
+    ordres.encen(canal);
+  });
   $('[data-accio="sense-nom"]').addEventListener('click', () => ordres.agafa(canal, null));
   $('[data-accio="desfes"]').addEventListener('click', () => ordres.desfes(canal));
   confirma($('[data-accio="final"]'), 'Toca un altre cop per confirmar', () => ordres.final(canal));
   confirma($('[data-accio="reinicia"]'), 'Segur? Toca un altre cop', () => {
+    veu?.atura();
     ordres.reinicia(canal);
     cerca.value = '';
     filtra();
   });
+
+  // ---- La veu en off: on és, i pausa per si cal ----
+  const caixaVeu = $('.veu');
+  const botoPausa = $('[data-accio="pausa"]');
+  const fora = (s) => {
+    const t = Math.max(0, Math.round(s));
+    return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+  };
+  function pintaVeu() {
+    caixaVeu.hidden = !teVeu();
+    pintaEncen();
+    if (!teVeu()) return;
+    const v = ev.veu;
+    const dur = v.durada || 0;
+    const sona = ev.sona?.id === v.id && fase !== 'espera' ? ev.sona : null;
+    const pos = sona ? (sona.pausa != null ? sona.pausa : Math.max(0, (veu.ara() - sona.t0) / 1000)) : 0;
+    const acabada = sona && dur && pos >= dur;
+    const enPausa = sona && sona.pausa != null;
+    caixaVeu.dataset.estat = !sona ? 'a-punt' : acabada ? 'acabada' : enPausa ? 'pausa' : 'sona';
+    $('.veu-estat').textContent = !sona
+      ? `Veu a punt · ${fora(dur)}`
+      : acabada
+        ? 'La veu ha acabat'
+        : `${enPausa ? 'En pausa' : 'Veu'} · ${fora(Math.min(pos, dur))} de ${fora(dur)}`;
+    $('.veu-barra').hidden = !sona;
+    $('.veu-barra span').style.width = `${dur ? Math.min(100, (pos / dur) * 100) : 0}%`;
+    botoPausa.hidden = !sona || acabada;
+    botoPausa.textContent = enPausa ? 'Continua' : 'Pausa';
+
+    // Què té la pantalla: l'àudio baixat i el so desbloquejat
+    const ambAudio = ev.pantalles.filter((p) => p?.audio === v.id);
+    const avis = !ev.pantalles.length
+      ? ''
+      : !ambAudio.length
+        ? 'La pantalla encara està baixant la veu…'
+        : !ambAudio.some((p) => p.so)
+          ? 'La pantalla té el so bloquejat: toca-la un cop o prem una tecla.'
+          : '';
+    $('.veu-avis').hidden = !avis;
+    $('.veu-avis').textContent = avis;
+  }
+  botoPausa.addEventListener('click', () => {
+    const s = ev.sona;
+    if (!s) return;
+    if (s.pausa != null) veu.continua(s);
+    else veu.pausa(s);
+  });
+  if (veu) {
+    veu.escolta((e) => {
+      ev = e;
+      pintaVeu();
+    });
+    setInterval(() => {
+      if (ev.sona && fase !== 'espera') pintaVeu();
+    }, 500);
+  }
 
   if (senyals) {
     const llista = $('.senyals');
@@ -167,6 +264,8 @@ export function muntaComandament(arrel, { canal, persones, senyals = null }) {
   canal.escolta((e) => {
     arrel.removeAttribute('aria-busy');
     arrel.dataset.fase = e.fase;
+    fase = e.fase;
+    pintaVeu();
     $('.fase').textContent = TEXTOS_FASE[e.fase] || '';
     const onEs = new Map(e.agafades.filter((a) => a.id).map((a) => [a.id, a.en]));
     for (const [id, b] of botons) {
@@ -193,7 +292,7 @@ export function muntaComandament(arrel, { canal, persones, senyals = null }) {
         ? `Torna a la mà: ${nomDe(d.llum)}`
         : `Desfés: ${nomDe(d.llum)}`;
 
-    $('[data-accio="encen"]').hidden = e.fase !== 'espera';
+    $('.encen').hidden = e.fase !== 'espera';
     $('[data-accio="sense-nom"]').disabled = e.fase !== 'llums';
     $('[data-accio="final"]').disabled = e.fase !== 'llums';
     $('.avis').hidden = e.fase !== 'espera';

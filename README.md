@@ -37,6 +37,17 @@ La llum del mòbil es dibuixa amb WebGL (`js/llum.js`); si un mòbil no en té, 
 - Al final, «Fes el text sencer»: la IA ho cus tot en un sol text, ben lligat i humà. En Pol el llegeix sencer, l'edita a mà o demana canvis a la IA («Desfés» torna enrere un pas) i el dona per bo. Després ve la veu en off.
 - Dades: `sales/<sala>/escriure/obert`, `sales/<sala>/respostes/<uid>` (`{ r: { q1…q7 }, fet, t }`) i `sales/<sala>/text/` (`fragments`, `inici`, `final`, `sencer`, `context`).
 
+## La veu en off
+
+- Quan el text sencer està validat, el panell (secció 5) en fa la veu amb ElevenLabs (`js/elevenlabs.js`): model `eleven_v3` (parla català), MP3 a 128 kbps, i la veu «Núria» si és a «My voices» del compte. La veu de la Voice Library només es pot fer servir per API amb un pla de pagament (Starter o superior).
+- La clau d'ElevenLabs, com la de Claude, només es guarda al `localStorage` de l'aparell d'en Pol. Es fa amb permisos mínims (Text to Speech: Access, Voices: Read, la resta No access) i amb un límit de crèdits.
+- Pla B: «Puja un àudio» (un MP3 fet a la web d'ElevenLabs, per exemple).
+- L'MP3 es desa a Firebase per trossos en base64 (`text/veu`, `text/audio/<id>/<n>`, `js/veu.js`). La pantalla gran el baixa i el fa sonar amb Web Audio.
+- Al comandament, si hi ha veu, el botó gran és «Comença» (amb dos tocs): la veu i els mòbils alhora. Hi ha «Pausa» / «Continua». «Final: ESCORIAL» no atura la veu, i «Torna a començar» sí.
+- L'ordre (`text/sona`) porta l'hora del servidor en què l'àudio és al segon 0. Si la pantalla es recarrega enmig, continua per on anava.
+- Els navegadors no deixen sonar res fins que algú toca la pàgina. Si la pantalla té el so bloquejat, ho diu a baix («Toca la pantalla o prem una tecla…»), i el comandament també ho avisa.
+- No cal tornar a enganxar les regles: tot va dins de `text/`.
+
 ## Firebase
 
 Projecte personal d'en Pol `claustre-nadal`, Realtime Database a `europe-west1` (Bèlgica).

@@ -8,6 +8,8 @@
 //   sales/<sala>/text/fragments/<usuari>   { estat, text, o, t, era, err }   estat: escrivint | nou | si | no | error
 //   sales/<sala>/text/inici                { estat, text, t, err }
 //   sales/<sala>/text/final                { estat, text, n, t, err }
+//   sales/<sala>/text/sencer               { estat, text, anterior, font, t, err }   estat: escrivint | fet | bo | error
+//   sales/<sala>/text/veu, audio, sona     la veu en off (vegeu veu.js)
 
 import { ref, onValue, update, set, remove, runTransaction } from '../vendor/firebase.mjs';
 import { db } from './fb.js';
@@ -24,6 +26,8 @@ import {
   segons,
   ErrorIA,
 } from './ia.js';
+import { clauEleven, veuTriada, llistaVeus, fesVeu, credits, esNuria, ErrorVeu } from './elevenlabs.js';
+import { desaVeu, baixaVeu, durada, esborraVeu } from './veu.js';
 import qrcode from '../vendor/qrcode.mjs';
 
 const MAXIM = 180; // segons
@@ -50,9 +54,10 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
 
   let obert = false;
   let respostes = {};
-  let text = {};
+  const text = {};
   let desfasament = 0;
   let clau = clauClaude.llegeix();
+  let clauVeu = clauEleven.llegeix();
   const escrivintAqui = new Set();
   const ara = () => Date.now() + desfasament;
 
@@ -66,6 +71,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
     <section class="pas preparacio" aria-labelledby="t-prep">
       <h2 class="pas-titol" id="t-prep">Abans de començar</h2>
       <div class="clau"></div>
+      <div class="clau clau-veu"></div>
       <details class="context">
         <summary>Bromes del claustre <span class="context-estat"></span></summary>
         <p class="ajuda">La IA les fa servir per entendre les respostes i per escriure l’inici. Una per línia.</p>
@@ -114,6 +120,14 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
     <section class="pas sencer" aria-labelledby="t-sencer">
       <h2 class="pas-titol" id="t-sencer"><span class="num">4</span> El text sencer</h2>
       <div class="sencer-cos"></div>
+    </section>
+
+    <section class="pas veu-off" aria-labelledby="t-veu">
+      <h2 class="pas-titol" id="t-veu"><span class="num">5</span> La veu en off</h2>
+      <div class="veu-cap"></div>
+      <audio class="veu-audio" controls preload="metadata" hidden></audio>
+      <div class="veu-peu"></div>
+      <input class="veu-fitxer" type="file" accept="audio/*,.mp3,.m4a,.wav" hidden />
     </section>
 
     <footer class="peu">
@@ -196,6 +210,100 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
   }
   pintaClau();
 
+  // ---- Clau d'ElevenLabs (només en aquest aparell) ----
+  const caixaClauVeu = $('.clau-veu');
+  let editantClauVeu = false;
+  let veus = null; // les veus del compte d'en Pol
+  let errVeus = '';
+  function pintaClauVeu(missatge = '') {
+    if (clauVeu && !editantClauVeu) {
+      caixaClauVeu.innerHTML = `
+        <p class="clau-ok"><span class="punt-ok" aria-hidden="true"></span>ElevenLabs a punt en aquest aparell</p>
+        <button type="button" class="enllac-boto" data-accio="canvia-clau-veu">Canvia la clau</button>`;
+      caixaClauVeu.querySelector('button').addEventListener('click', () => {
+        editantClauVeu = true;
+        pintaClauVeu();
+      });
+      return;
+    }
+    caixaClauVeu.innerHTML = `
+      <form class="clau-form">
+        <label for="clau-veu-${sala}">Clau d’ElevenLabs</label>
+        <p class="ajuda">Per fer la veu en off. Només es guarda en aquest aparell.</p>
+        <div class="clau-fila">
+          <input id="clau-veu-${sala}" class="camp" type="password" autocomplete="off" spellcheck="false" placeholder="sk_…" />
+          <button type="submit" class="boto secundari">Desa</button>
+        </div>
+        <p class="clau-missatge" role="status"></p>
+        ${clauVeu ? '<button type="button" class="enllac-boto" data-accio="no-canviis-veu">Deixa la que hi havia</button>' : ''}
+      </form>`;
+    const form = caixaClauVeu.querySelector('form');
+    const msg = caixaClauVeu.querySelector('.clau-missatge');
+    if (missatge) {
+      msg.textContent = missatge;
+      msg.dataset.error = '';
+    }
+    caixaClauVeu.querySelector('[data-accio="no-canviis-veu"]')?.addEventListener('click', () => {
+      editantClauVeu = false;
+      pintaClauVeu();
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nova = form.querySelector('input').value.trim();
+      if (!nova) return;
+      if (/^sk-ant-/i.test(nova)) {
+        msg.dataset.error = '';
+        msg.textContent = 'Aquesta és la clau de Claude. La d’ElevenLabs la trobaràs a ElevenLabs → Developers → API Keys.';
+        return;
+      }
+      const boto = form.querySelector('button[type="submit"]');
+      boto.disabled = true;
+      boto.textContent = 'Provant…';
+      delete msg.dataset.error;
+      msg.textContent = '';
+      try {
+        const llista = await llistaVeus(nova);
+        clauEleven.desa(nova);
+        clauVeu = nova;
+        editantClauVeu = false;
+        posaVeus(llista);
+        pintaClauVeu();
+      } catch (err) {
+        boto.disabled = false;
+        boto.textContent = 'Desa';
+        msg.dataset.error = '';
+        msg.textContent = err instanceof ErrorVeu ? err.message : 'No s’ha pogut provar la clau.';
+      }
+    });
+  }
+  pintaClauVeu();
+
+  // Les veus del compte: si no n'hi ha cap de triada, la Núria.
+  function posaVeus(llista) {
+    veus = llista;
+    errVeus = '';
+    const triada = veuTriada.llegeix();
+    if (!triada || !llista.some((v) => v.id === triada.id)) {
+      const nuria = llista.find(esNuria);
+      if (nuria) veuTriada.desa(nuria);
+    }
+    pintaVeu();
+  }
+  async function miraVeus() {
+    if (!clauVeu) return;
+    try {
+      posaVeus(await llistaVeus(clauVeu));
+    } catch (err) {
+      veus = null;
+      errVeus = err instanceof ErrorVeu ? err.message : 'No s’han pogut llegir les veus.';
+      pintaVeu();
+    }
+  }
+  const veuActual = () => {
+    const t = veuTriada.llegeix();
+    return (veus || []).find((v) => v.id === t?.id) || null;
+  };
+
   // ---- Bromes del claustre ----
   const context = $('.context-camp');
   const contextEstat = $('.context-estat');
@@ -242,6 +350,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
       remove(lloc('text/inici')),
       remove(lloc('text/final')),
       remove(lloc('text/sencer')),
+      esborraVeu(sala),
     ]).catch((err) => console.warn('[text] buida', err));
   });
 
@@ -257,15 +366,22 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
     pinta();
     motor();
   });
-  let primerText = true;
-  onValue(lloc('text'), (s) => {
-    text = s.val() || {};
-    if (document.activeElement !== context && !tContext) context.value = text.context || '';
-    if (primerText && !text.context) $('.context').open = true;
-    primerText = false;
-    pinta();
-    motor();
-  });
+  // Cada part del text per separat: així no es baixa l'àudio de la veu cada cop que canvia un tros.
+  let primerContext = true;
+  for (const k of ['context', 'fragments', 'inici', 'final', 'sencer', 'veu']) {
+    onValue(lloc(`text/${k}`), (s) => {
+      const v = s.val();
+      if (v == null) delete text[k];
+      else text[k] = v;
+      if (k === 'context') {
+        if (document.activeElement !== context && !tContext) context.value = text.context || '';
+        if (primerContext && !text.context) $('.context').open = true;
+        primerContext = false;
+      }
+      pinta();
+      motor();
+    });
+  }
 
   // ---- La IA escriu els trossos sola, en l'aparell que té la clau ----
   const fragments = () => text.fragments || {};
@@ -360,12 +476,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
     return Boolean(p.inici || p.trossos.length || p.final);
   };
   // Una empremta de les peces, per saber si han canviat després de cosir el text.
-  const empremta = () => {
-    const s = JSON.stringify(peces());
-    let h = 5381;
-    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
-    return String(h >>> 0);
-  };
+  const empremta = () => hash(JSON.stringify(peces()));
   const MAX_PARAULES = 400;
 
   async function escriuSencer(instruccio = '') {
@@ -462,7 +573,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
       </form>`
       }
       <div class="tros-accions sencer-accions"></div>
-      ${bo ? '<p class="ajuda sencer-seguent">El següent pas és la veu en off.</p>' : ''}`;
+      ${bo ? '<p class="ajuda sencer-seguent">Ara toca la veu en off, aquí a sota.</p>' : ''}`;
     caixaSencer.querySelector('.sencer-text').textContent = s.text;
     if (s.err) caixaSencer.querySelector('.tros-error').textContent = s.err;
     caixaSencer.classList.toggle('treballant', escrivint);
@@ -498,6 +609,250 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
     refes.disabled = !clau || !hiHaPeces();
     confirma(refes, () => 'Segur? Es perden els canvis. Toca un altre cop', () => escriuSencer());
     acc.append(refes);
+  }
+
+  // ---- La veu en off: ElevenLabs la fa amb el text validat i es desa perquè soni a la pantalla ----
+  const caixaVeuCap = $('.veu-cap');
+  const caixaVeuPeu = $('.veu-peu');
+  const reproductor = $('.veu-audio');
+  const fitxer = $('.veu-fitxer');
+  let feinaVeu = null; // { fase: 'fent' | 'mesurant' | 'desant', p }
+  let errVeu = '';
+  let pendent = null; // una veu feta que no s'ha pogut desar: es pot tornar a desar sense gastar crèdits
+  let audioLocal = { id: null, url: null };
+  let carregantAudio = null;
+  const MAX_FITXER = 20 * 1024 * 1024;
+
+  const textBo = () => (text.sencer?.estat === 'bo' ? text.sencer.text : '');
+  const veuDesfasada = () => {
+    const v = text.veu;
+    return Boolean(v && v.font && text.sencer?.text && v.font !== hash(text.sencer.text));
+  };
+
+  function posaAudioLocal(id, blob) {
+    if (audioLocal.url) URL.revokeObjectURL(audioLocal.url);
+    audioLocal = { id, url: URL.createObjectURL(blob) };
+    reproductor.src = audioLocal.url;
+  }
+
+  async function carregaAudio(v) {
+    if (!v?.id || audioLocal.id === v.id || carregantAudio === v.id) return;
+    carregantAudio = v.id;
+    pintaVeu();
+    try {
+      const blob = await baixaVeu(sala, v);
+      if (text.veu?.id === v.id) posaAudioLocal(v.id, blob);
+    } catch (err) {
+      console.warn('[text] àudio', err);
+    } finally {
+      carregantAudio = null;
+      pintaVeu();
+    }
+  }
+
+  async function desaLaVeu(blob, info) {
+    feinaVeu = { fase: 'desant', p: 0 };
+    pintaVeu();
+    try {
+      const id = await desaVeu(sala, blob, info, {
+        progres: (p) => {
+          feinaVeu = { fase: 'desant', p };
+          pintaVeu();
+        },
+      });
+      pendent = null;
+      posaAudioLocal(id, blob);
+    } catch (err) {
+      console.warn('[text] desa veu', err);
+      pendent = { blob, info };
+      errVeu = 'La veu està feta, però no s’ha pogut desar. Mira la connexió i torna-ho a provar.';
+    }
+  }
+
+  async function fesLaVeu() {
+    const t = textBo();
+    const v = veuActual();
+    if (!t || !clauVeu || feinaVeu) return;
+    if (!v) {
+      errVeu = 'Tria una veu.';
+      return pintaVeu();
+    }
+    errVeu = '';
+    pendent = null;
+    feinaVeu = { fase: 'fent' };
+    pintaVeu();
+    try {
+      const blob = await fesVeu(clauVeu, v.id, t);
+      feinaVeu = { fase: 'mesurant' };
+      pintaVeu();
+      const d = await durada(blob).catch(() => null);
+      await desaLaVeu(blob, { durada: d, font: hash(t), nom: v.nom, origen: 'elevenlabs' });
+    } catch (err) {
+      console.warn('[text] veu', err);
+      errVeu = err instanceof ErrorVeu ? err.message : 'No s’ha pogut fer la veu.';
+    } finally {
+      feinaVeu = null;
+      pintaVeu();
+    }
+  }
+
+  fitxer.addEventListener('change', async () => {
+    const f = fitxer.files?.[0];
+    fitxer.value = '';
+    if (!f || feinaVeu) return;
+    errVeu = '';
+    pendent = null;
+    if (f.size > MAX_FITXER) {
+      errVeu = 'L’àudio és massa gran. Exporta’l en MP3 i torna-ho a provar.';
+      return pintaVeu();
+    }
+    feinaVeu = { fase: 'mesurant' };
+    pintaVeu();
+    try {
+      const d = await durada(f).catch(() => null);
+      if (!d) {
+        errVeu = 'Aquest fitxer no es pot llegir com a àudio. Prova amb un MP3.';
+        return;
+      }
+      const t = text.sencer?.text;
+      await desaLaVeu(f, { durada: d, font: t ? hash(t) : null, nom: f.name.slice(0, 80), origen: 'pujat' });
+    } finally {
+      feinaVeu = null;
+      pintaVeu();
+    }
+  });
+
+  function pintaVeu() {
+    const v = text.veu;
+    const t = textBo();
+    const desfasada = veuDesfasada();
+    if (v?.id && audioLocal.id !== v.id) carregaAudio(v);
+    if (!v && audioLocal.id) {
+      if (audioLocal.url) URL.revokeObjectURL(audioLocal.url);
+      audioLocal = { id: null, url: null };
+      reproductor.removeAttribute('src');
+      reproductor.load();
+    }
+    reproductor.hidden = !(v && audioLocal.id === v.id);
+
+    const triada = veuActual();
+    const firma = JSON.stringify([
+      v,
+      Boolean(t),
+      t ? credits(t) : 0,
+      desfasada,
+      Boolean(clauVeu),
+      veus?.map((x) => x.id),
+      triada?.id,
+      errVeus,
+      feinaVeu,
+      errVeu,
+      Boolean(pendent),
+      carregantAudio,
+      reproductor.hidden,
+    ]);
+    if (caixaVeuCap.dataset.firma === firma) return;
+    caixaVeuCap.dataset.firma = firma;
+
+    // A dalt: l'estat
+    const feina = feinaVeu
+      ? feinaVeu.fase === 'fent'
+        ? 'ElevenLabs està fent la veu… (pot trigar un minut)'
+        : feinaVeu.fase === 'mesurant'
+          ? 'Preparant l’àudio…'
+          : `Desant la veu… ${Math.round((feinaVeu.p || 0) * 100)} %`
+      : carregantAudio
+        ? 'Carregant l’àudio…'
+        : '';
+    const sobra = v?.durada && v.durada > MAXIM;
+    caixaVeuCap.innerHTML = `
+      ${
+        v
+          ? `<div class="sencer-cap">
+              <p class="sencer-durada">${v.durada ? `<strong>${mmss(v.durada)}</strong> de ${mmss(MAXIM)}` : 'Durada desconeguda'}</p>
+              <p class="veu-nom"></p>
+            </div>`
+          : !t
+            ? '<p class="ajuda">Quan donis el text sencer per bo, aquí en faràs la veu amb ElevenLabs. Sonarà a la pantalla gran quan toquis «Comença» a Llums.</p>'
+            : ''
+      }
+      ${feina ? `<p class="tros-estat escrivint"><span class="llumeta" aria-hidden="true"></span>${feina}</p>` : ''}
+      ${errVeu ? '<p class="tros-error" role="alert"></p>' : ''}`;
+    if (v) caixaVeuCap.querySelector('.veu-nom').textContent = v.origen === 'pujat' ? `Àudio pujat · ${v.nom || ''}` : `Veu: ${v.nom || ''}`;
+    if (errVeu) caixaVeuCap.querySelector('.tros-error').textContent = errVeu;
+
+    // A baix: avisos i botons
+    caixaVeuPeu.innerHTML = '';
+    if (feinaVeu) return;
+    const afegeix = (html) => {
+      const d = document.createElement('div');
+      d.innerHTML = html;
+      caixaVeuPeu.append(...d.childNodes);
+    };
+    if (v && desfasada) afegeix('<p class="bloc-nota">Has canviat el text després de fer la veu. Torna-la a fer perquè digui el text d’ara.</p>');
+    if (sobra) afegeix(`<p class="bloc-nota">Passa de ${mmss(MAXIM)}. Escurça el text i torna a fer la veu.</p>`);
+    if (v && !desfasada && !sobra) afegeix('<p class="ajuda">A punt. Sonarà a la pantalla gran quan toquis «Comença» a Llums.</p>');
+
+    const acc = document.createElement('div');
+    acc.className = 'tros-accions sencer-accions';
+    if (pendent) {
+      acc.append(
+        boto('desa-veu', 'Torna a desar la veu', async () => {
+          errVeu = '';
+          try {
+            await desaLaVeu(pendent.blob, pendent.info);
+          } finally {
+            feinaVeu = null;
+            pintaVeu();
+          }
+        }, 'si'),
+      );
+    } else if (t) {
+      if (!clauVeu) {
+        afegeix('<p class="ajuda">Posa la clau d’ElevenLabs a dalt, a «Abans de començar».</p>');
+      } else {
+        // La veu: la Núria, si hi és
+        if (errVeus) afegeix(`<p class="tros-error" role="alert">${esc(errVeus)}</p>`);
+        if (veus) {
+          const fila = document.createElement('div');
+          fila.className = 'veu-tria';
+          fila.innerHTML = `<label for="veu-${sala}">Veu</label><select id="veu-${sala}" class="camp"></select>`;
+          const sel = fila.querySelector('select');
+          if (!triada) sel.append(new Option('Tria una veu…', ''));
+          for (const x of veus) sel.append(new Option(x.nom, x.id, false, x.id === triada?.id));
+          sel.addEventListener('change', () => {
+            const x = veus.find((y) => y.id === sel.value);
+            if (x) veuTriada.desa(x);
+            pintaVeu();
+          });
+          caixaVeuPeu.append(fila);
+          if (!veus.some(esNuria)) {
+            afegeix(
+              '<p class="bloc-nota">No trobo la Núria a les teves veus. A ElevenLabs: Voice Library → Núria → Add to my voices. Després toca «Torna a mirar les veus».</p>',
+            );
+          }
+        }
+        if (!veus && !errVeus) afegeix('<p class="ajuda">Mirant les teves veus d’ElevenLabs…</p>');
+        if (errVeus || (veus && !veus.some(esNuria))) acc.append(boto('mira-veus', 'Torna a mirar les veus', miraVeus));
+        if (triada) afegeix(`<p class="ajuda">Gasta uns ${credits(t).toLocaleString('ca')} crèdits d’ElevenLabs.</p>`);
+        if (!v) {
+          acc.prepend(boto('fes-veu', 'Fes la veu en off', fesLaVeu, 'si', !triada));
+        } else {
+          const refes = document.createElement('button');
+          refes.type = 'button';
+          refes.className = `accio${desfasada ? ' accio-si' : ''}`;
+          refes.dataset.accio = 'refes-veu';
+          refes.textContent = 'Torna a fer la veu';
+          refes.disabled = !triada;
+          confirma(refes, () => `Segur? Gasta uns ${credits(t).toLocaleString('ca')} crèdits. Toca un altre cop`, fesLaVeu);
+          acc.prepend(refes);
+        }
+      }
+    } else if (v) {
+      afegeix('<p class="ajuda">Per tornar a fer la veu, dona el text sencer per bo.</p>');
+    }
+    if (t || v) acc.append(boto('puja-veu', v ? 'Puja un altre àudio' : 'Puja un àudio', () => fitxer.click()));
+    if (acc.children.length) caixaVeuPeu.append(acc);
   }
 
   // ---- Accions sobre els trossos ----
@@ -589,15 +944,18 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
     pintaBloc('final', text.final, totes.map((r) => respostaDelFinal(r?.r)).filter(Boolean).length);
 
     pintaSencer();
+    pintaVeu();
 
-    // Durada: la del text sencer si ja està fet; si no, la suma dels trossos.
+    // Durada: la de la veu si ja està feta amb el text d'ara; si no, la del text sencer; si no, la suma dels trossos.
     const sencer = text.sencer?.text;
+    const veuReal = text.veu?.durada && !veuDesfasada() ? text.veu.durada : null;
     const llista = [text.inici?.text, ...alText.map(([, f]) => f.text), text.final?.text].filter(Boolean);
-    const total = sencer ? segons(sencer) : llista.reduce((s, t) => s + segons(t), 0) + Math.max(0, llista.length - 1) * PAUSA;
+    const total =
+      veuReal ?? (sencer ? segons(sencer) : llista.reduce((s, t) => s + segons(t), 0) + Math.max(0, llista.length - 1) * PAUSA);
     const sobra = total > MAXIM;
     $('.durada').dataset.sobra = sobra ? 'si' : 'no';
-    $('.durada-text').innerHTML = sencer || llista.length
-      ? `${sencer ? 'Text sencer ' : ''}<strong>≈ ${mmss(total)}</strong> de ${mmss(MAXIM)}${
+    $('.durada-text').innerHTML = veuReal || sencer || llista.length
+      ? `${veuReal ? 'La veu ' : sencer ? 'Text sencer ' : ''}<strong>${veuReal ? '' : '≈ '}${mmss(total)}</strong> de ${mmss(MAXIM)}${
           sobra ? ` · sobren ${mmss(total - MAXIM)}: ${sencer ? 'demana’l més curt' : 'treu algun tros'}` : ''
         }`
       : `El text sencer: màxim ${mmss(MAXIM)}`;
@@ -782,6 +1140,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
   }
 
   pinta();
+  miraVeus();
   return { pinta };
 }
 
@@ -850,6 +1209,12 @@ function confirma(boto, textConfirma, accio) {
 function ajustaAlcada(c) {
   c.style.height = 'auto';
   c.style.height = `${c.scrollHeight + 2}px`;
+}
+
+function hash(s) {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return String(h >>> 0);
 }
 
 const mmss = (s) => {

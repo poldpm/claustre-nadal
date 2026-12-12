@@ -313,6 +313,27 @@
   }
 }
 
+/* Si el navegador encara no deixa sonar la veu: discret, a baix, perquè en Pol ho vegi en preparar la sala */
+.avis-so {
+  position: fixed;
+  z-index: 15;
+  left: 50%;
+  bottom: 3vmin;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 1vmin 2vmin;
+  border: 1px solid var(--linia);
+  border-radius: 999px;
+  background: rgb(5 3 4 / 0.85);
+  font-size: clamp(13px, 1.6vmin, 20px);
+  color: var(--paper-3);
+  white-space: nowrap;
+}
+
+.avis-so[hidden] {
+  display: none;
+}
+
 @media (max-aspect-ratio: 1/1) {
   .codi-caixa {
     flex-direction: column;

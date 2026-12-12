@@ -31,6 +31,7 @@
       import { creaCanalFirebase, escoltaPresencia, llegeixPersones } from './js/canal-firebase.js';
       import { muntaComandament } from './js/comandament.js';
       import { personesDemo } from './js/persones-demo.js';
+      import { escoltaVeu, ordresVeu } from './js/veu.js';
 
       const arrel = document.getElementById('comandament');
       document.getElementById('a-text').href = enllac('text.html');
@@ -77,9 +78,25 @@
         }, 6000);
       });
 
+      // La veu en off: sona a la pantalla gran quan es toca «Comença».
+      let oientVeu = () => {};
+      const veuSala = escoltaVeu(sala, (e) => oientVeu(e));
+      const veu = {
+        escolta: (fn) => {
+          oientVeu = fn;
+          fn(veuSala.estat());
+        },
+        ara: veuSala.ara,
+        comenca: (v) => ordresVeu.comenca(sala, v, veuSala.ara()).catch((err) => console.warn('[veu]', err)),
+        pausa: (s) => ordresVeu.pausa(sala, s, veuSala.ara()).catch((err) => console.warn('[veu]', err)),
+        continua: (s) => ordresVeu.continua(sala, s, veuSala.ara()).catch((err) => console.warn('[veu]', err)),
+        atura: () => ordresVeu.atura(sala).catch((err) => console.warn('[veu]', err)),
+      };
+
       muntaComandament(arrel, {
         canal,
         persones,
+        veu,
         senyals: (fn) => {
           avisa = fn;
           pinta();
