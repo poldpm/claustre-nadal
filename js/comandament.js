@@ -64,6 +64,7 @@ export function muntaComandament(arrel, { canal, persones, senyals = null, veu =
 
     <footer class="peu">
       <button type="button" class="boto final" data-accio="final">Final: ESCORIAL</button>
+      <p class="final-ajuda" hidden>Surt sol quan s’acaba la veu. Toca’l només si el vols avançar.</p>
       <button type="button" class="boto discret" data-accio="reinicia">Torna a començar</button>
     </footer>`;
 
@@ -176,6 +177,7 @@ export function muntaComandament(arrel, { canal, persones, senyals = null, veu =
     const enEspera = fase === 'espera';
     caixaVeu.hidden = !veu || (!teVeu() && !enEspera);
     pintaEncen();
+    $('.final-ajuda').hidden = !teVeu();
     if (caixaVeu.hidden) return;
     const v = ev.veu;
     const dur = v?.durada || 0;
@@ -250,6 +252,17 @@ export function muntaComandament(arrel, { canal, persones, senyals = null, veu =
       pintaVeu();
     }, 25_000);
   });
+  // ESCORIAL surt sol quan s'acaba la veu. Normalment ho fa la pantalla; si no hi és, ho fa el comandament.
+  let darrerFinalSol = 0;
+  function finalSol() {
+    if (fase !== 'llums' || !teVeu()) return;
+    const s = ev.sona;
+    const dur = ev.veu.durada || 0;
+    if (!s || s.id !== ev.veu.id || s.pausa != null || !dur) return;
+    if ((veu.ara() - s.t0) / 1000 < dur + 2.5 || Date.now() - darrerFinalSol < 3000) return;
+    darrerFinalSol = Date.now();
+    ordres.final(canal);
+  }
   botoPausa.addEventListener('click', () => {
     const s = ev.sona;
     if (!s) return;
@@ -263,6 +276,7 @@ export function muntaComandament(arrel, { canal, persones, senyals = null, veu =
     });
     setInterval(() => {
       if (ev.sona && fase !== 'espera') pintaVeu();
+      finalSol();
     }, 500);
   }
 

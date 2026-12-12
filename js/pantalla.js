@@ -68,6 +68,7 @@ export async function muntaPantalla(
   // ---- Estat de la pantalla ----
   const mostrades = new Map(); // clau de l'agafada → element encès
   let cua = [];
+  let enCami = null; // la llum que ara mateix fa el viatge fins al seu lloc
   let treballant = false;
   let finalDemanat = false;
   let finalFet = false;
@@ -75,6 +76,8 @@ export async function muntaPantalla(
   let reinicis = 0;
 
   const placatDe = (id) => disseny.placats[disseny.cases.get(id)];
+  let vives = new Set(); // les llums que, ara mateix, són a la pantalla segons el comandament
+  const segueix = (a, torn) => torn === reinicis && !finalDemanat && vives.has(a.k);
 
   function encenDirecte(a) {
     if (a.id && disseny.cases.has(a.id)) {
@@ -149,7 +152,8 @@ export async function muntaPantalla(
       );
       await espera(300 + nom.length * 55 + (rapid ? 500 : 1700));
     }
-    if (torn !== reinicis || finalDemanat) return el.remove();
+    // Si mentrestant s'ha desfet (torna a la mà), no arriba.
+    if (!segueix(a, torn)) return el.remove();
 
     const dx = desti[0] - W / 2;
     const dy = desti[1] - H / 2;
@@ -170,7 +174,7 @@ export async function muntaPantalla(
       fill: 'forwards',
     });
     await viatge.finished.catch(() => {});
-    if (torn !== reinicis || finalDemanat) return el.remove();
+    if (!segueix(a, torn)) return el.remove();
 
     if (p) {
       // El nom petit s'encén de cop, sense fosa, perquè el relleu sigui invisible.
@@ -236,7 +240,9 @@ export async function muntaPantalla(
     treballant = true;
     while (cua.length) {
       const a = cua.shift();
+      enCami = a.k;
       await arriba(a);
+      enCami = null;
     }
     treballant = false;
   }
@@ -248,6 +254,7 @@ export async function muntaPantalla(
     // Les llums que encara són a la mà de la mestra no surten a la pantalla.
     const visibles = estat.agafades.filter((a) => a.en !== 'ma');
     const claus = new Set(visibles.map((a) => a.k));
+    vives = claus;
     for (const [k, el] of mostrades) {
       if (!claus.has(k)) {
         apaga(el);
@@ -256,7 +263,8 @@ export async function muntaPantalla(
     }
     cua = cua.filter((a) => claus.has(a.k));
     for (const a of visibles) {
-      if (mostrades.has(a.k) || cua.some((c) => c.k === a.k)) continue;
+      // Si ja hi és, si espera torn o si està fent el viatge, no es torna a posar a la cua.
+      if (mostrades.has(a.k) || cua.some((c) => c.k === a.k) || enCami === a.k) continue;
       if (primeraVegada) encenDirecte(a);
       else if (estat.fase === 'llums') cua.push(a);
     }

@@ -855,6 +855,33 @@
   color-scheme: dark;
 }
 
+.text-pol .bon-nadal {
+  display: grid;
+  gap: var(--e3);
+  padding-top: var(--e4);
+  border-top: 1px solid var(--linia);
+}
+
+.text-pol .bn-cos {
+  display: grid;
+  gap: var(--e3);
+}
+
+.text-pol .bn-form {
+  display: grid;
+  gap: var(--e2);
+  max-width: 520px;
+}
+
+.text-pol .bn-form label {
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.text-pol .bn-form .boto {
+  min-width: 132px;
+}
+
 .text-pol .veu-tria {
   display: grid;
   gap: var(--e2);

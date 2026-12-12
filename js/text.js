@@ -127,6 +127,10 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
       <div class="veu-cap"></div>
       <audio class="veu-audio" controls preload="metadata" hidden></audio>
       <div class="veu-peu"></div>
+      <div class="bon-nadal" hidden>
+        <div class="bn-cos"></div>
+        <audio class="bn-audio" controls preload="metadata" hidden></audio>
+      </div>
       <input class="veu-fitxer" type="file" accept="audio/*,.mp3,.m4a,.wav" hidden />
     </section>
 
@@ -368,7 +372,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
   });
   // Cada part del text per separat: així no es baixa l'àudio de la veu cada cop que canvia un tros.
   let primerContext = true;
-  for (const k of ['context', 'fragments', 'inici', 'final', 'sencer', 'veu']) {
+  for (const k of ['context', 'fragments', 'inici', 'final', 'sencer', 'veu', 'bon-nadal']) {
     onValue(lloc(`text/${k}`), (s) => {
       const v = s.val();
       if (v == null) delete text[k];
@@ -620,6 +624,15 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
   let errVeu = '';
   let pendent = null; // una veu feta que no s'ha pogut desar: es pot tornar a desar sense gastar crèdits
   let audioLocal = { id: null, url: null };
+  // «Bon Nadal!»
+  const BON_NADAL = 'Bon Nadal!';
+  const caixaBn = $('.bon-nadal');
+  const cosBn = $('.bn-cos');
+  const reproductorBn = $('.bn-audio');
+  let feinaBn = false;
+  let errBn = '';
+  let audioBn = { id: null, url: null };
+  let carregantBn = null;
   let carregantAudio = null;
   const MAX_FITXER = 20 * 1024 * 1024;
 
@@ -694,6 +707,98 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
       feinaVeu = null;
       pintaVeu();
     }
+    // «Bon Nadal!», amb la mateixa veu, si encara no hi és (gasta molt poc).
+    const bnm = text['bon-nadal'];
+    if (!errVeu && !pendent && (!bnm || bnm.nom !== v.nom)) fesBonNadal(bnm?.text || BON_NADAL);
+  }
+
+  // ---- «Bon Nadal!»: el que diu la veu quan ESCORIAL ja és fet ----
+
+  async function fesBonNadal(frase) {
+    const v = veuActual();
+    frase = (frase || '').trim();
+    if (!clauVeu || !v || !frase || feinaBn) return;
+    feinaBn = true;
+    errBn = '';
+    pintaBonNadal(true);
+    try {
+      const blob = await fesVeu(clauVeu, v.id, frase);
+      const d = await durada(blob).catch(() => null);
+      const id = await desaVeu(sala, blob, { durada: d, text: frase, nom: v.nom }, { clau: 'bon-nadal' });
+      if (audioBn.url) URL.revokeObjectURL(audioBn.url);
+      audioBn = { id, url: URL.createObjectURL(blob) };
+      reproductorBn.src = audioBn.url;
+    } catch (err) {
+      console.warn('[text] bon nadal', err);
+      errBn = err instanceof ErrorVeu ? err.message : 'No s’ha pogut fer.';
+    } finally {
+      feinaBn = false;
+      pintaBonNadal(true);
+    }
+  }
+
+  async function carregaBn(m) {
+    if (!m?.id || audioBn.id === m.id || carregantBn === m.id) return;
+    carregantBn = m.id;
+    try {
+      const blob = await baixaVeu(sala, m);
+      if (text['bon-nadal']?.id !== m.id) return;
+      if (audioBn.url) URL.revokeObjectURL(audioBn.url);
+      audioBn = { id: m.id, url: URL.createObjectURL(blob) };
+      reproductorBn.src = audioBn.url;
+    } catch (err) {
+      console.warn('[text] àudio bon nadal', err);
+    } finally {
+      carregantBn = null;
+      pintaBonNadal(true);
+    }
+  }
+
+  function pintaBonNadal(forca = false) {
+    const m = text['bon-nadal'];
+    caixaBn.hidden = !(text.veu || m);
+    if (caixaBn.hidden) return;
+    if (m?.id && audioBn.id !== m.id) carregaBn(m);
+    if (!m && audioBn.id) {
+      if (audioBn.url) URL.revokeObjectURL(audioBn.url);
+      audioBn = { id: null, url: null };
+      reproductorBn.removeAttribute('src');
+    }
+    reproductorBn.hidden = !(m && audioBn.id === m.id);
+    // Mentre en Pol escriu la frase, no es torna a pintar.
+    const camp = cosBn.querySelector('input');
+    if (!forca && camp && (document.activeElement === camp || camp.value.trim() !== (m?.text || BON_NADAL))) return;
+    const triada = veuActual();
+    const firma = JSON.stringify([m, Boolean(clauVeu), triada?.id, feinaBn, errBn]);
+    if (!forca && cosBn.dataset.firma === firma) return;
+    cosBn.dataset.firma = firma;
+    cosBn.innerHTML = `
+      <form class="bn-form">
+        <label for="bn-${sala}">Després d’ESCORIAL, la veu diu</label>
+        <div class="clau-fila">
+          <input id="bn-${sala}" class="camp" maxlength="80" autocomplete="off" />
+          <button type="submit" class="boto secundari"></button>
+        </div>
+      </form>
+      ${feinaBn ? '<p class="tros-estat escrivint"><span class="llumeta" aria-hidden="true"></span>Fent-la…</p>' : ''}
+      ${errBn ? '<p class="tros-error" role="alert"></p>' : ''}
+      ${!clauVeu ? '<p class="ajuda">Per fer-la cal la clau d’ElevenLabs.</p>' : ''}`;
+    if (errBn) cosBn.querySelector('.tros-error').textContent = errBn;
+    const form = cosBn.querySelector('form');
+    const input = form.querySelector('input');
+    const boto = form.querySelector('button');
+    input.value = m?.text || BON_NADAL;
+    const etiqueta = () => {
+      boto.textContent = m && input.value.trim() === m.text ? 'Torna-la a fer' : 'Fes-la';
+      boto.disabled = feinaBn || !clauVeu || !triada || !input.value.trim();
+    };
+    etiqueta();
+    input.addEventListener('input', etiqueta);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      input.blur();
+      fesBonNadal(input.value);
+    });
   }
 
   fitxer.addEventListener('change', async () => {
@@ -723,6 +828,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
   });
 
   function pintaVeu() {
+    pintaBonNadal();
     const v = text.veu;
     const t = textBo();
     const desfasada = veuDesfasada();
