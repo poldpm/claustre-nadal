@@ -756,6 +756,21 @@
   gap: var(--e3);
 }
 
+.text-pol .sencer-pantalla {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e3);
+}
+
+.text-pol .sencer-a-pantalla {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  font-size: 14px;
+  color: var(--paper-2);
+}
+
 .text-pol .sencer-durada {
   font-size: 15px;
   color: var(--paper-2);

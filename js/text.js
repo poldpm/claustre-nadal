@@ -44,6 +44,7 @@ const ICONES = {
   baixa: '<path d="M12 6v12M6.5 12.5 12 18l5.5-5.5"/>',
   edita: '<path d="M14.5 5.5l4 4L9 19H5v-4z"/>',
   recupera: '<path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2"/>',
+  pantalla: '<rect x="3.5" y="4.5" width="17" height="11.5" rx="1.5"/><path d="M8.5 20h7M12 16v4"/>',
 };
 const icona = (nom) =>
   !ICONES[nom] ? '' : `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONES[nom]}</svg>`;
@@ -372,7 +373,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
   });
   // Cada part del text per separat: així no es baixa l'àudio de la veu cada cop que canvia un tros.
   let primerContext = true;
-  for (const k of ['context', 'fragments', 'inici', 'final', 'sencer', 'veu', 'bon-nadal']) {
+  for (const k of ['context', 'fragments', 'inici', 'final', 'sencer', 'veu', 'bon-nadal', 'projecta']) {
     onValue(lloc(`text/${k}`), (s) => {
       const v = s.val();
       if (v == null) delete text[k];
@@ -470,14 +471,21 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
   }
 
   // ---- El text sencer: la IA ho cus tot i en Pol el llegeix, l'edita i el valida ----
-  const peces = () => ({
-    inici: text.inici?.text || '',
-    trossos: trossosAlText().map(([, f]) => f.text),
-    final: text.final?.text || '',
-  });
+  // El material per al text sencer: l'inici, els trossos validats (amb les respostes de qui els va inspirar),
+  // les respostes de «per què tornes el dilluns», les lliures i l'esborrany del final.
+  const peces = () => {
+    const totes = Object.values(respostes);
+    return {
+      inici: text.inici?.text || '',
+      trossos: trossosAlText().map(([uid, f]) => ({ text: f.text, respostes: respostesDelTros(respostes[uid]?.r) })),
+      perQue: totes.map((r) => respostaDelFinal(r?.r)).filter(Boolean),
+      lliures: totes.map((r) => respostaLliure(r?.r)).filter(Boolean),
+      final: text.final?.text || '',
+    };
+  };
   const hiHaPeces = () => {
     const p = peces();
-    return Boolean(p.inici || p.trossos.length || p.final);
+    return Boolean(p.inici || p.trossos.length || p.final || p.perQue.length);
   };
   // Una empremta de les peces, per saber si han canviat després de cosir el text.
   const empremta = () => hash(JSON.stringify(peces()));
@@ -536,14 +544,14 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
     if (demana && (demana.value.trim() || document.activeElement === demana)) return;
     const escrivint = s?.estat === 'escrivint' && ara() - (s.t || 0) < ENCALLAT;
     const canviat = Boolean(s?.text && s.font && s.font !== empremta());
-    const firma = JSON.stringify([s, escrivint, canviat, Boolean(clau), hiHaPeces()]);
+    const firma = JSON.stringify([s, escrivint, canviat, Boolean(clau), hiHaPeces(), Boolean(text.projecta)]);
     if (caixaSencer.dataset.firma === firma) return;
     caixaSencer.dataset.firma = firma;
 
     if (!s?.text) {
       caixaSencer.innerHTML = `
-        <p class="ajuda">Quan tinguis l’inici, els trossos i el final, la IA ho cus tot en un sol text: ho lliga, treu el que es repeteix i ho fa sonar humà. Després el llegeixes sencer i el pots editar.</p>
-        ${escrivint ? '<p class="tros-estat escrivint"><span class="llumeta" aria-hidden="true"></span>La IA està cosint el text… (pot trigar un minut)</p>' : ''}
+        <p class="ajuda">Quan tinguis l’inici i els trossos validats, la IA escriu el text sencer de nou, com una sola peça: l’inici, l’humor agrupat per temes, un gir cap al record i el final del dilluns, que acaba amb la llum. Fa servir els trossos, les respostes dels companys i les bromes. Després el llegiu junts i el podeu editar.</p>
+        ${escrivint ? '<p class="tros-estat escrivint"><span class="llumeta" aria-hidden="true"></span>La IA està escrivint el text sencer… (pot trigar un minut o dos)</p>' : ''}
         ${s?.estat === 'error' ? '<p class="tros-error" role="alert"></p>' : ''}
         <div class="tros-accions"></div>`;
       if (s?.estat === 'error') caixaSencer.querySelector('.tros-error').textContent = s.err || 'No s’ha pogut escriure.';
@@ -561,7 +569,8 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
         <p class="sencer-durada"><strong>≈ ${mmss(segons(s.text))}</strong> de ${mmss(MAXIM)}</p>
         ${bo ? '<p class="sencer-validat"><span aria-hidden="true">✓</span> Validat</p>' : ''}
       </div>
-      ${canviat ? '<p class="bloc-nota">Has canviat trossos després de fer-lo. Si el tornes a fer, es perden els canvis que hi hagis fet.</p>' : ''}
+      <div class="sencer-pantalla"></div>
+      ${canviat ? '<p class="bloc-nota">Han canviat els trossos o les respostes després de fer-lo. Si el tornes a fer, es perden els canvis que hi hagis fet.</p>' : ''}
       ${escrivint ? '<p class="tros-estat escrivint"><span class="llumeta" aria-hidden="true"></span>La IA hi està treballant…</p>' : ''}
       ${s.err ? '<p class="tros-error" role="alert"></p>' : ''}
       <p class="tros-text sencer-text"></p>
@@ -581,6 +590,20 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
     caixaSencer.querySelector('.sencer-text').textContent = s.text;
     if (s.err) caixaSencer.querySelector('.tros-error').textContent = s.err;
     caixaSencer.classList.toggle('treballant', escrivint);
+
+    // Per llegir-lo tots junts: el text, en gran, a la pantalla (s'amaga sol quan en Pol toca «Comença»).
+    const filaPantalla = caixaSencer.querySelector('.sencer-pantalla');
+    filaPantalla.append(
+      boto('pantalla', text.projecta ? 'Treu-lo de la pantalla' : 'Mostra’l a la pantalla', () =>
+        text.projecta ? remove(lloc('text/projecta')) : set(lloc('text/projecta'), true),
+      ),
+    );
+    if (text.projecta) {
+      const marca = document.createElement('p');
+      marca.className = 'sencer-a-pantalla';
+      marca.innerHTML = '<span class="llumeta" aria-hidden="true"></span>Es veu a la pantalla';
+      filaPantalla.append(marca);
+    }
 
     const acc = caixaSencer.querySelector('.sencer-accions');
     if (escrivint) return;

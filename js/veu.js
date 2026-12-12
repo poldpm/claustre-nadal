@@ -101,7 +101,7 @@ export async function baixaVeu(sala, veu, { progres } = {}) {
 
 export const esborraVeu = (sala) =>
   Promise.all(
-    ['veu', 'bon-nadal', 'audio', 'veu-pujant', 'bon-nadal-pujant', 'sona', 'prova-so', 'bon-nadal-sona', 'apagat'].map((k) => remove(ref(db, `sales/${sala}/text/${k}`))),
+    ['veu', 'bon-nadal', 'audio', 'veu-pujant', 'bon-nadal-pujant', 'sona', 'prova-so', 'bon-nadal-sona', 'apagat', 'projecta'].map((k) => remove(ref(db, `sales/${sala}/text/${k}`))),
   );
 
 // ---- El comandament: què hi ha i ordres ----
@@ -143,7 +143,10 @@ export const posicio = (sona, ara) =>
 
 export const ordresVeu = {
   comenca: (sala, veu, ara) =>
-    set(ref(db, `sales/${sala}/text/sona`), { id: veu.id, t0: Math.round(ara + MARGE_INICI * 1000), pausa: null }),
+    Promise.all([
+      set(ref(db, `sales/${sala}/text/sona`), { id: veu.id, t0: Math.round(ara + MARGE_INICI * 1000), pausa: null }),
+      remove(ref(db, `sales/${sala}/text/projecta`)), // el text que llegien junts ja no ha de tornar a sortir
+    ]),
   pausa: (sala, sona, ara) =>
     update(ref(db, `sales/${sala}/text/sona`), { pausa: Math.round(posicio(sona, ara) * 10) / 10 }),
   continua: (sala, sona, ara) =>

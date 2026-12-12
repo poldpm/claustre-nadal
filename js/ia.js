@@ -18,7 +18,9 @@ export class ErrorIA extends Error {}
 
 const SISTEMA = `Escrius el text d'una veu en off per al darrer claustre abans de Nadal de l'escola Vedruna Escorial de Vic. El tema és «Al desembre a l'escola…». Un grup de mestres ha respost unes preguntes al mòbil i, amb les seves respostes, es fa un text de tres minuts com a màxim. El llegirà una veu sintètica en català mentre una mestra el representa davant de tot el claustre. Al final, les llums de tots els mestres formen la paraula ESCORIAL a la pantalla.
 
-El text té tres parts: un inici, la part divertida (un tros per cada mestre que ha respost) i un final emotiu, fet amb el que tothom ha dit sobre per què torna cada dilluns a l'aula.
+El text va de riure a emocionar-se: un inici, la part divertida (feta amb el que han respost els mestres i les bromes del claustre), un gir cap al record i un final emotiu, fet amb el que tothom ha dit sobre per què torna cada dilluns a l'aula. Ha de deixar el claustre recordant per què som mestres.
+
+El text acaba parlant de la llum (entre tots fem llum a l'escola), just quan les llums formen ESCORIAL. No acaba mai amb «Bon Nadal»: la veu ho dirà a part, al final de tot.
 
 És un poema per dir en veu alta, com els versos de Nadal que la canalla recita dalt de la cadira.
 
@@ -73,7 +75,7 @@ export function promptFinal(perQue, lliures = []) {
 - Comença amb una transició breu des de la part divertida.
 - Emoció de debò, concreta, amb imatges de l'aula. Res d'ensucrat ni de frases de pòster.
 - La idea de fons: entre tots fem llum a l'escola.
-- Acaba amb dos versos curts que rimin, perquè tanqui rodó.
+- Acaba amb dos versos curts que rimin i que parlin de la llum, perquè tanqui rodó.
 ${llista('Respostes a «Per què, malgrat tot, el dilluns tornes a entrar a l’aula?»:', perQue)}${llista(
     'Respostes lliures:',
     lliures,
@@ -95,21 +97,54 @@ ${llista('Trossos que vindran després:', trossos)}`;
 const HUMA = `- Que soni humà, com si l'hagués escrit un company del claustre amb gràcia: paraules de cada dia, detalls concrets, ritme variat, alguna sorpresa.
 - Evita el to de màquina: frases solemnes i buides, abstraccions (màgia, essència, viatge, llum interior), enumeracions de tres coses, adjectius de dos en dos, moralines i finals de pòster.`;
 
-// El text sencer: la IA ho cus tot en un sol poema ben lligat.
-export function promptSencer({ inici = '', trossos = [], final = '' }, maxParaules = 400) {
-  return `Cus el text sencer. Tens l'inici, els trossos de cada mestre en l'ordre en què aniran i el final. Reescriu el que calgui perquè sigui un sol poema ben lligat, que es pugui dir de cap a peus.
+// El text sencer: la IA l'escriu de nou, com una sola peça, amb tot el material.
+// Els trossos validats diuen què hi entra; com s'explica, ho decideix la IA.
+//   inici:   el que en Pol ha deixat a l'inici (el respecta gairebé tal qual)
+//   trossos: [{ text, respostes: [línies] }] els trossos validats, amb les respostes de cada mestre
+//   perQue:  les respostes de tothom a «per què tornes el dilluns»
+//   lliures: les respostes lliures de tothom
+//   final:   l'esborrany del final, si n'hi ha
+export function promptSencer({ inici = '', trossos = [], perQue = [], lliures = [], final = '' }, maxParaules = 400) {
+  const material = [
+    inici ? `Inici d'en Pol:
+${inici}` : '',
+    trossos.length
+      ? `Trossos que en Pol ha validat, amb les respostes del mestre que els va inspirar:
 
-- Mantén l'ordre i el que fa gràcia de cada tros. Pots canviar paraules, versos i rimes, ajuntar dos trossos que parlin del mateix i treure el que es repeteixi.
-- Afegeix les transicions que calguin perquè d'un tros es passi a l'altre amb naturalitat.
-- Comença exactament amb «Al desembre a l'escola…».
-- La part divertida, en rodolins (versos rimats de dos en dos). El final és el moment emotiu, mentre les llums formen ESCORIAL: vers lliure, que en conservi l'emoció i acabi amb dos versos rimats.
+${trossos
+          .map((t, i) => `${i + 1}. Tros:
+${t.text}${t.respostes?.length ? `
+
+Respostes:
+${t.respostes.join('\n\n')}` : ''}`)
+          .join('\n\n')}`
+      : '',
+    perQue.length ? `Respostes a «Per què, malgrat tot, el dilluns tornes a entrar a l'aula?»:
+${perQue.map((r) => `- ${r}`).join('\n')}` : '',
+    lliures.length ? `Respostes lliures (si alguna és emotiva, pot anar al gir o al final):
+${lliures.map((r) => `- ${r}`).join('\n')}` : '',
+    final ? `Esborrany del final (és material, no cal mantenir-lo):
+${final}` : '',
+  ].filter(Boolean);
+  return `Escriu el text sencer de la veu en off. No enganxis els trossos un darrere l'altre: escriu-lo de nou, com una sola peça que es pugui dir de cap a peus, amb tot el material de sota. Els trossos validats diuen què hi ha d'entrar; com s'explica i en quin ordre, ho decideixes tu.
+
+Què ha de fer sentir: riure amb les bromes i les situacions que tothom reconeix, recordar, i acabar emocionats pensant per què som mestres.
+
+L'arc, en aquest ordre (temps orientatius per a uns tres minuts; si hi ha poc material, fes-lo més curt, no l'omplis):
+1. Obertura, uns 20 segons. Comença exactament amb «Al desembre a l'escola…». Si hi ha l'inici d'en Pol, fes-lo servir gairebé tal qual: només en pots retocar els últims versos perquè lligui amb el que ve.
+2. La part divertida, uns 90 segons. Agrupa el material per temes, no per persones. Cada tema, en rodolins (versos rimats de dos en dos), amb la gràcia a l'últim vers. Si hi ha massa material, tria el que faci més riure i deixa la resta: val més poc i bo.
+3. El gir, uns 20 segons: un pas cap al record i la nostàlgia, que porti de riure a emocionar-se sense un salt brusc.
+4. El final, uns 40 segons, mentre totes les llums formen ESCORIAL a la pantalla. Fes-lo amb les respostes de «per què tornes el dilluns», com si parlessin moltes veus. Vers lliure: aquí no cal rimar.
+
+- Fil conductor: una tornada curta (pot ser «Al desembre a l'escola…» o una altra frase) que surti a la part divertida i torni transformada al final. És el que fa que tot se senti una sola peça.
+- L'últim moment parla de la llum: entre tots fem llum a l'escola. Acaba amb dos versos curts que rimin. Mai amb «Bon Nadal».
+- Fes servir les paraules dels mestres quan siguin bones, perquè el claustre les reconegui. Però en tercera persona o impersonal: que no se sàpiga qui ha dit cada cosa.
 - Separa les parts amb una línia en blanc.
 - Com a màxim ${maxParaules} paraules en total: és la veu de tres minuts.
 ${HUMA}
-- No t'inventis fets: només el que hi ha a l'inici, als trossos, al final i al context.
-${inici ? `\nInici:\n${inici}\n` : ''}${
-    trossos.length ? `\nTrossos, per ordre:\n${trossos.map((t, i) => `${i + 1}.\n${t}`).join('\n\n')}\n` : ''
-  }${final ? `\nFinal:\n${final}\n` : ''}`;
+- No t'inventis fets: només el que hi ha al material i al context.
+
+${material.join('\n\n')}`;
 }
 
 // Un canvi que en Pol demana sobre el text sencer.
@@ -117,6 +152,7 @@ export function promptCanvi(textSencer, instruccio, maxParaules = 400) {
   return `Aquest és el text sencer tal com està ara. En Pol hi vol aquest canvi: «${instruccio}»
 
 - Fes aquest canvi. La resta deixa-la igual, tret del que calgui tocar perquè continuï ben lligat i rimant.
+- Que continuï acabant amb la llum, sense «Bon Nadal».
 - Torna el text sencer, sense cap explicació.
 - Com a màxim ${maxParaules} paraules.
 ${HUMA}
@@ -201,9 +237,5 @@ export function neteja(text) {
   return t;
 }
 
-// Durada aproximada a la veu: unes 2,6 paraules per segon, i una petita pausa a cada final de vers.
-export const PARAULES_PER_SEGON = 2.6;
-const PAUSA_VERS = 0.3;
-export const paraules = (text) => (String(text || '').match(/[\p{L}\p{N}’'·-]+/gu) || []).length;
-const salts = (text) => Math.max(0, String(text || '').split('\n').filter((l) => l.trim()).length - 1);
-export const segons = (text) => paraules(text) / PARAULES_PER_SEGON + salts(text) * PAUSA_VERS;
+// Durada aproximada a la veu (és a util.js perquè la pantalla també la fa servir).
+export { PARAULES_PER_SEGON, paraules, segons } from './util.js';

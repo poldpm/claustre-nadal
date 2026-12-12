@@ -29,3 +29,15 @@ export const pocMoviment = () =>
 // Ordena noms en català (accents i l·l inclosos).
 export const ordenaNoms = (persones) =>
   [...persones].sort((a, b) => a.nom.localeCompare(b.nom, 'ca'));
+
+// Durada aproximada a la veu: unes 2,6 paraules per segon, i una petita pausa a cada final de vers.
+export const PARAULES_PER_SEGON = 2.6;
+const PAUSA_VERS = 0.3;
+export const paraules = (text) => (String(text || '').match(/[\p{L}\p{N}’'·-]+/gu) || []).length;
+const salts = (text) => Math.max(0, String(text || '').split('\n').filter((l) => l.trim()).length - 1);
+export const segons = (text) => paraules(text) / PARAULES_PER_SEGON + salts(text) * PAUSA_VERS;
+
+export const mmss = (s) => {
+  const t = Math.max(0, Math.round(s));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+};

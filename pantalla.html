@@ -56,6 +56,7 @@
       import { muntaPantalla } from './js/pantalla.js';
       import { personesDemo } from './js/persones-demo.js';
       import { muntaCodiEscriure } from './js/codi-pantalla.js';
+      import { muntaTextPantalla } from './js/text-pantalla.js';
       import { muntaVeuPantalla, muntaApagat } from './js/veu.js';
 
       const usuari = await portaPol(document.body);
@@ -67,6 +68,8 @@
       anunciaPresencia({ sala, uid: usuari.uid, tipus: 'pantalla' });
       // Mentre les preguntes estan obertes, el codi per respondre-les.
       muntaCodiEscriure(document.body, { sala, canal, url: enllac('escriure.html') });
+      // El text sencer en gran, quan en Pol el vol llegir amb el grup.
+      muntaTextPantalla(document.body, { sala, canal });
       // La veu en off: sona aquí quan en Pol toca «Comença».
       muntaVeuPantalla(document.body, { sala, canal });
       // «Apaga ESCORIAL»: la pantalla s'esvaeix fins a negre.
