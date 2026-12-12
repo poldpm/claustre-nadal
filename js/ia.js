@@ -128,7 +128,7 @@ async function crida(clau, cos) {
 
 function motiu(err) {
   console.warn('[ia]', err);
-  if (err instanceof Anthropic.AuthenticationError) return 'La clau de Claude no és correcta.';
+  if (err instanceof Anthropic.AuthenticationError) return 'La clau de Claude no és correcta. Ha de començar per «sk-ant-».';
   if (err instanceof Anthropic.PaymentRequiredError) return 'No queda crèdit al compte de Claude (console.anthropic.com → Billing).';
   if (err instanceof Anthropic.PermissionDeniedError) return 'Aquesta clau no té permís per fer servir Claude.';
   if (err instanceof Anthropic.RateLimitError)

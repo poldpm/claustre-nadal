@@ -148,6 +148,13 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
         e.preventDefault();
         const nova = form.querySelector('input').value.trim();
         if (!nova) return;
+        // A la llista de claus de la consola surt l'identificador («apikey_…»), que no serveix per entrar.
+        if (/^apikey_/i.test(nova)) {
+          msg.dataset.error = '';
+          msg.textContent =
+            'Això és el nom de la clau, no la clau. La clau comença per «sk-ant-» i només es veu en crear-la: si no la tens, crea’n una de nova a la consola de Claude.';
+          return;
+        }
         const boto = form.querySelector('button[type="submit"]');
         boto.disabled = true;
         boto.textContent = 'Provant…';
