@@ -9,7 +9,9 @@
 //   text/veu-pujant          id d'un àudio que s'està desant (per netejar-lo si es queda a mitges)
 //   text/sona                { id, t0, pausa }   t0: hora del servidor (ms) en què l'àudio és al segon 0;
 //                            pausa: segon on s'ha aturat (si està en pausa)
-//   text/pantalla/<connexió> { audio, so, t }   què té cada pantalla: l'àudio baixat i si el so està desbloquejat
+//   text/pantalla/<connexió> { audio, so, prova, t }   què té cada pantalla: l'àudio baixat, si el so està
+//                            desbloquejat i l'última prova de so que hi ha sonat
+//   text/prova-so            { id, t }   en Pol demana quatre tocs a la pantalla per provar el so
 
 import { ref, onValue, set, get, update, remove, onDisconnect, serverTimestamp } from '../vendor/firebase.mjs';
 import { db } from './fb.js';
@@ -93,7 +95,7 @@ export async function baixaVeu(sala, veu, { progres } = {}) {
 
 export const esborraVeu = (sala) =>
   Promise.all(
-    ['veu', 'audio', 'veu-pujant', 'sona'].map((k) => remove(ref(db, `sales/${sala}/text/${k}`))),
+    ['veu', 'audio', 'veu-pujant', 'sona', 'prova-so'].map((k) => remove(ref(db, `sales/${sala}/text/${k}`))),
   );
 
 // ---- El comandament: què hi ha i ordres ----
@@ -136,6 +138,7 @@ export const ordresVeu = {
       pausa: null,
     }),
   atura: (sala) => remove(ref(db, `sales/${sala}/text/sona`)),
+  provaSo: (sala, id, ara) => set(ref(db, `sales/${sala}/text/prova-so`), { id, t: Math.round(ara) }),
 };
 
 // ---- La pantalla: baixa l'àudio i el fa sonar quan toca ----
@@ -162,12 +165,47 @@ export function muntaVeuPantalla(arrel, { sala, canal }) {
   const connexio = Math.random().toString(36).slice(2, 12);
   const llocEstat = ref(db, `sales/${sala}/text/pantalla/${connexio}`);
   let connectat = false;
+  let provaFeta = null; // id de l'última prova de so que ha sonat aquí
+  let provaPendent = null; // una prova que ha arribat amb el so bloquejat
   const informa = () => {
     if (!connectat) return;
-    set(llocEstat, { audio: buffer ? bufferId : null, so: ctx.state === 'running', t: serverTimestamp() }).catch((err) =>
-      console.warn('[veu] estat pantalla', err),
-    );
+    set(llocEstat, {
+      audio: buffer ? bufferId : null,
+      so: ctx.state === 'running',
+      prova: provaFeta,
+      t: serverTimestamp(),
+    }).catch((err) => console.warn('[veu] estat pantalla', err));
   };
+
+  // Prova de so: quatre tocs suaus, perquè en Pol senti que l'àudio surt pels altaveus.
+  function tocs() {
+    const t = ctx.currentTime + 0.08;
+    for (let i = 0; i < 4; i++) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      const t0 = t + i * 0.7;
+      o.type = 'sine';
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(0.45, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.38);
+      o.connect(g).connect(ctx.destination);
+      o.start(t0);
+      o.stop(t0 + 0.42);
+    }
+  }
+  const provaVigent = (p) => p?.id && p.id !== provaFeta && Math.abs(ara() - (p.t || 0)) < 15_000;
+  function fesProva(p) {
+    if (!provaVigent(p)) return;
+    if (ctx.state !== 'running' || font) {
+      provaPendent = ctx.state !== 'running' ? p : null; // si sona la veu, no es fa
+      return;
+    }
+    provaPendent = null;
+    tocs();
+    provaFeta = p.id;
+    informa();
+  }
   onValue(ref(db, '.info/connected'), async (s) => {
     connectat = s.val() === true;
     if (!connectat) return;
@@ -180,7 +218,7 @@ export function muntaVeuPantalla(arrel, { sala, canal }) {
   });
 
   const pintaAvis = () => {
-    avis.hidden = !(veu && ctx.state !== 'running');
+    avis.hidden = ctx.state === 'running';
   };
 
   // El navegador no deixa sonar res fins que algú toca la pàgina: el primer toc ho desbloqueja.
@@ -192,6 +230,7 @@ export function muntaVeuPantalla(arrel, { sala, canal }) {
     pintaAvis();
     informa();
     sincronitza();
+    if (ctx.state === 'running' && provaPendent) fesProva(provaPendent);
   });
 
   function atura() {
@@ -275,6 +314,11 @@ export function muntaVeuPantalla(arrel, { sala, canal }) {
       sincronitza();
     },
     (err) => console.warn('[veu] sona', err),
+  );
+  onValue(
+    ref(db, `sales/${sala}/text/prova-so`),
+    (s) => fesProva(s.val()),
+    (err) => console.warn('[veu] prova', err),
   );
   canal.escolta((e) => {
     fase = e.fase;

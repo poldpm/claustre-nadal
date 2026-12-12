@@ -13,7 +13,7 @@ const TEXTOS_FASE = {
 // senyals (opcional): funció que rep un callback i l'avisa amb una llista de { text, alerta, href }
 // per ensenyar l'estat de la connexió, la pantalla i els mòbils.
 // veu (opcional): la veu en off (vegeu veu.js). Si n'hi ha, el botó gran és «Comença»: la veu i els mòbils alhora.
-//   { escolta(fn), ara(), comenca(veu), pausa(sona), continua(sona), atura() }
+//   { escolta(fn), ara(), comenca(veu), pausa(sona), continua(sona), atura(), provaSo(id) }
 export function muntaComandament(arrel, { canal, persones, senyals = null, veu = null }) {
   const perId = new Map(persones.map((p) => [p.id, p]));
   const uid = Math.random().toString(36).slice(2, 8);
@@ -30,9 +30,11 @@ export function muntaComandament(arrel, { canal, persones, senyals = null, veu =
       <div class="veu-fila">
         <p class="veu-estat" aria-live="polite"></p>
         <button type="button" class="boto secundari veu-boto" data-accio="pausa" hidden>Pausa</button>
+        <button type="button" class="boto secundari veu-boto" data-accio="prova-so" hidden>Prova el so</button>
       </div>
       <div class="veu-barra" aria-hidden="true"><span></span></div>
       <p class="veu-avis" hidden></p>
+      <p class="veu-prova" role="status" hidden></p>
     </section>
 
     <div class="encen">
@@ -166,39 +168,88 @@ export function muntaComandament(arrel, { canal, persones, senyals = null, veu =
     const t = Math.max(0, Math.round(s));
     return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
   };
+  // Prova de so: quatre tocs a la pantalla, abans de començar.
+  const botoProva = $('[data-accio="prova-so"]');
+  let prova = null; // { id, enviada }
+  let tProva;
   function pintaVeu() {
-    caixaVeu.hidden = !teVeu();
+    const enEspera = fase === 'espera';
+    caixaVeu.hidden = !veu || (!teVeu() && !enEspera);
     pintaEncen();
-    if (!teVeu()) return;
+    if (caixaVeu.hidden) return;
     const v = ev.veu;
-    const dur = v.durada || 0;
-    const sona = ev.sona?.id === v.id && fase !== 'espera' ? ev.sona : null;
+    const dur = v?.durada || 0;
+    const sona = teVeu() && ev.sona?.id === v.id && !enEspera ? ev.sona : null;
     const pos = sona ? (sona.pausa != null ? sona.pausa : Math.max(0, (veu.ara() - sona.t0) / 1000)) : 0;
     const acabada = sona && dur && pos >= dur;
     const enPausa = sona && sona.pausa != null;
-    caixaVeu.dataset.estat = !sona ? 'a-punt' : acabada ? 'acabada' : enPausa ? 'pausa' : 'sona';
-    $('.veu-estat').textContent = !sona
-      ? `Veu a punt · ${fora(dur)}`
-      : acabada
-        ? 'La veu ha acabat'
-        : `${enPausa ? 'En pausa' : 'Veu'} · ${fora(Math.min(pos, dur))} de ${fora(dur)}`;
+    caixaVeu.dataset.estat = !teVeu() ? 'sense' : !sona ? 'a-punt' : acabada ? 'acabada' : enPausa ? 'pausa' : 'sona';
+    $('.veu-estat').textContent = !teVeu()
+      ? 'Encara no hi ha veu'
+      : !sona
+        ? `Veu a punt · ${fora(dur)}`
+        : acabada
+          ? 'La veu ha acabat'
+          : `${enPausa ? 'En pausa' : 'Veu'} · ${fora(Math.min(pos, dur))} de ${fora(dur)}`;
     $('.veu-barra').hidden = !sona;
     $('.veu-barra span').style.width = `${dur ? Math.min(100, (pos / dur) * 100) : 0}%`;
     botoPausa.hidden = !sona || acabada;
     botoPausa.textContent = enPausa ? 'Continua' : 'Pausa';
+    botoProva.hidden = !enEspera;
 
     // Què té la pantalla: l'àudio baixat i el so desbloquejat
-    const ambAudio = ev.pantalles.filter((p) => p?.audio === v.id);
+    const ambAudio = teVeu() ? ev.pantalles.filter((p) => p?.audio === v.id) : ev.pantalles;
+    const bloquejat = ev.pantalles.length && !ev.pantalles.some((p) => p?.so);
     const avis = !ev.pantalles.length
       ? ''
-      : !ambAudio.length
-        ? 'La pantalla encara està baixant la veu…'
-        : !ambAudio.some((p) => p.so)
-          ? 'La pantalla té el so bloquejat: toca-la un cop o prem una tecla.'
+      : bloquejat
+        ? 'La pantalla té el so bloquejat: toca-la un cop o prem una tecla.'
+        : !ambAudio.length
+          ? 'La pantalla encara està baixant la veu…'
           : '';
     $('.veu-avis').hidden = !avis;
     $('.veu-avis').textContent = avis;
+
+    // Com ha anat la prova de so
+    const linia = $('.veu-prova');
+    let textProva = '';
+    if (prova && enEspera) {
+      const feta = ev.pantalles.some((p) => p?.prova === prova.id);
+      const esperant = Date.now() - prova.enviada < 4000;
+      textProva = feta
+        ? 'Ha sonat a la pantalla. Si no has sentit els quatre tocs, mira el volum i la sortida de so de l’ordinador.'
+        : !ev.pantalles.length
+          ? 'La pantalla no està connectada.'
+          : bloquejat
+            ? 'No ha sonat: la pantalla té el so bloquejat. Toca-la un cop i sonarà.'
+            : esperant
+              ? 'Sonant a la pantalla…'
+              : 'La pantalla no ha respost. Torna-ho a provar.';
+      linia.dataset.bo = feta ? 'si' : 'no';
+    }
+    linia.hidden = !textProva;
+    linia.textContent = textProva;
+    if (textProva && bloquejat) $('.veu-avis').hidden = true; // ja ho diu la prova
+
   }
+  botoProva.addEventListener('click', () => {
+    if (fase !== 'espera' || botoProva.disabled) return;
+    const id = Math.random().toString(36).slice(2, 10);
+    prova = { id, enviada: Date.now() };
+    veu.provaSo(id);
+    botoProva.disabled = true;
+    pintaVeu();
+    clearTimeout(tProva);
+    setTimeout(() => {
+      botoProva.disabled = false;
+      pintaVeu();
+    }, 3200);
+    setTimeout(pintaVeu, 4100); // si la pantalla no ha respost, es diu
+    tProva = setTimeout(() => {
+      prova = null;
+      pintaVeu();
+    }, 25_000);
+  });
   botoPausa.addEventListener('click', () => {
     const s = ev.sona;
     if (!s) return;

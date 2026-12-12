@@ -45,6 +45,7 @@ La llum del mòbil es dibuixa amb WebGL (`js/llum.js`); si un mòbil no en té, 
 - L'MP3 es desa a Firebase per trossos en base64 (`text/veu`, `text/audio/<id>/<n>`, `js/veu.js`). La pantalla gran el baixa i el fa sonar amb Web Audio.
 - Al comandament, si hi ha veu, el botó gran és «Comença» (amb dos tocs): la veu i els mòbils alhora. Hi ha «Pausa» / «Continua». «Final: ESCORIAL» no atura la veu, i «Torna a començar» sí.
 - L'ordre (`text/sona`) porta l'hora del servidor en què l'àudio és al segon 0. Si la pantalla es recarrega enmig, continua per on anava.
+- «Prova el so» (al comandament, abans de començar) fa sonar quatre tocs a la pantalla, i el comandament diu si han sonat.
 - Els navegadors no deixen sonar res fins que algú toca la pàgina. Si la pantalla té el so bloquejat, ho diu a baix («Toca la pantalla o prem una tecla…»), i el comandament també ho avisa.
 - No cal tornar a enganxar les regles: tot va dins de `text/`.
 

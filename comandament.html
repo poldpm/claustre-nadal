@@ -91,6 +91,7 @@
         pausa: (s) => ordresVeu.pausa(sala, s, veuSala.ara()).catch((err) => console.warn('[veu]', err)),
         continua: (s) => ordresVeu.continua(sala, s, veuSala.ara()).catch((err) => console.warn('[veu]', err)),
         atura: () => ordresVeu.atura(sala).catch((err) => console.warn('[veu]', err)),
+        provaSo: (id) => ordresVeu.provaSo(sala, id, veuSala.ara()).catch((err) => console.warn('[veu]', err)),
       };
 
       muntaComandament(arrel, {

@@ -259,11 +259,20 @@
   transition: width 500ms linear;
 }
 
-.comandament .veu-avis {
+.comandament .veu-avis,
+.comandament .veu-prova {
   margin: 0;
   font-size: 14px;
   line-height: 1.4;
   color: #ffd8cf;
+}
+
+.comandament .veu-prova[data-bo='si'] {
+  color: var(--paper-2);
+}
+
+.comandament .veu-prova[hidden] {
+  display: none;
 }
 
 /* Llista de persones */
