@@ -108,8 +108,8 @@ export async function muntaEscriure(arrel, { llegeix, desa, envia, escoltaObert,
       arrel.innerHTML = `
         <div class="centrat">
           <span class="llumeta" aria-hidden="true"></span>
-          <h1 class="gran">Fet. Gràcies!</h1>
-          <p>El teu tros no el veuràs fins al final: ja saps què has respost.</p>
+          <h1 class="gran">Gràcies!</h1>
+          <p>Ara toca esperar: el text el sentirem tots junts al final, i serà una sorpresa per a tothom.</p>
           <p class="suau">Ja pots tancar aquesta pàgina.</p>
         </div>`;
     } else if (quina === 'pregunta') {
@@ -138,13 +138,18 @@ export async function muntaEscriure(arrel, { llegeix, desa, envia, escoltaObert,
         <textarea id="${id}-altra" class="camp altra" rows="2" maxlength="${MAX_RESPOSTA}"
           placeholder="Escriu-la aquí" ${esAltra ? '' : 'hidden'}>${esAltra ? esc(triada) : ''}</textarea>`;
     } else if (p.parts) {
-      camp = `<div class="parts">${p.parts
+      // La frase que es va omplint a mesura que s'escriu, i a sota els tres camps.
+      camp = `<p class="parts-frase" aria-hidden="true">${p.parts
+        .map((part) => `${part.etiqueta} <span class="parts-forat" data-de="${part.clau}"></span>`)
+        .join(' ')}</p>
+        <div class="parts">${p.parts
         // Camps d'una línia que creixen si la resposta és llarga (al mòbil estret no es talla res).
         .map(
           (part, i, totes) => `<label class="part">
-            <span class="part-etiqueta">${part.etiqueta}</span>
+            <span class="part-etiqueta">${part.etiqueta}…</span>
             <textarea class="camp camp-part" rows="1" data-clau="${part.clau}" maxlength="${MAX_PART}"
-              autocomplete="off" ${i < totes.length - 1 ? 'enterkeyhint="next"' : ''}>${esc(respostes[part.clau] || '')}</textarea>
+              autocomplete="off" placeholder="${esc(part.pista || '')}"
+              ${i < totes.length - 1 ? 'enterkeyhint="next"' : ''}>${esc(respostes[part.clau] || '')}</textarea>
           </label>`,
         )
         .join('')}</div>`;
@@ -204,8 +209,19 @@ export async function muntaEscriure(arrel, { llegeix, desa, envia, escoltaObert,
         c.addEventListener('input', () => ajustaAlcada(c));
       }
     }
-    // A la pregunta dels premis, «Intro» passa al camp següent.
+    // A la pregunta dels premis, «Intro» passa al camp següent i la frase de dalt es va omplint.
     const parts = [...arrel.querySelectorAll('.parts .camp')];
+    const omple = (c) => {
+      const forat = arrel.querySelector(`.parts-forat[data-de="${c.dataset.clau}"]`);
+      if (forat) {
+        forat.textContent = c.value.trim();
+        forat.classList.toggle('ple', Boolean(c.value.trim()));
+      }
+    };
+    parts.forEach((c) => {
+      omple(c);
+      c.addEventListener('input', () => omple(c));
+    });
     parts.forEach((c, i) =>
       c.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && i < parts.length - 1) {

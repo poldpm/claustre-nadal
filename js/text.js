@@ -18,7 +18,8 @@ import qrcode from '../vendor/qrcode.mjs';
 const MAXIM = 180; // segons
 const PAUSA = 0.8; // entre tros i tros
 const ENCALLAT = 3 * 60 * 1000; // un tros que fa més de 3 minuts que «s'escriu» s'ha quedat penjat
-const A_LA_VEGADA = 3;
+// De dos en dos: així gairebé sempre la IA veu els trossos anteriors i no repeteix tema.
+const A_LA_VEGADA = 2;
 
 const ICONES = {
   entra: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
@@ -615,7 +616,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
 
 function editor() {
   return `<div class="editor" hidden>
-    <label class="visualment-amagat">Text del tros<textarea class="camp" rows="4"></textarea></label>
+    <label><span class="visualment-amagat">Text del tros</span><textarea class="camp" rows="4"></textarea></label>
     <div class="editor-botons">
       <button type="button" class="boto secundari" data-accio="desa">Desa</button>
       <button type="button" class="boto discret" data-accio="cancel">Cancel·la</button>

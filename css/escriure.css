@@ -218,6 +218,35 @@
   min-height: 0;
 }
 
+/* La frase del premi, que es va omplint */
+.escriure .parts-frase {
+  margin: 0;
+  padding: var(--e3) var(--e4);
+  border-left: 3px solid var(--vermell);
+  background: var(--negre-2);
+  border-radius: 0 var(--radi) var(--radi) 0;
+  font-family: var(--f-titol);
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1.6;
+  color: var(--paper-2);
+}
+
+.escriure .parts-forat {
+  display: inline-block;
+  min-width: 3.2em;
+  border-bottom: 2px solid var(--paper-3);
+  line-height: 1.25;
+  vertical-align: baseline;
+}
+
+.escriure .parts-forat.ple {
+  display: inline;
+  min-width: 0;
+  border-bottom: 0;
+  color: #fff;
+}
+
 /* Opcions de la primera pregunta */
 .escriure .opcions {
   display: grid;

@@ -577,7 +577,12 @@
   gap: var(--e2);
 }
 
+.text-pol .editor label {
+  display: block;
+}
+
 .text-pol .editor .camp {
+  width: 100%;
   min-height: 120px;
   font-size: 17px;
   line-height: 1.55;

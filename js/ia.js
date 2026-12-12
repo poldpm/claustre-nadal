@@ -20,10 +20,14 @@ const SISTEMA = `Escrius el text d'una veu en off per al darrer claustre abans d
 
 El text té tres parts: un inici, la part divertida (un tros per cada mestre que ha respost) i un final emotiu, fet amb el que tothom ha dit sobre per què torna cada dilluns a l'aula.
 
+És un poema per dir en veu alta, com els versos de Nadal que la canalla recita dalt de la cadira.
+
 Com ha de ser:
 - Humor de sala de mestres: sàtira afectuosa, bromes que el claustre reconeix. Es riu de les situacions, mai de cap persona.
 - Català central, natural i ben escrit, com el parlaria un mestre de Vic. Res de castellanismes ni de frases d'anunci.
-- Escrit per ser escoltat: frases curtes i clares, amb ritme. La gràcia, al final de la frase.
+- Escrit per ser escoltat: versos curts i clars, amb ritme. La gràcia, a l'últim vers.
+- Cada vers en una línia.
+- La rima ha de sonar bé en català central, a l'oïda i no a l'escriptura. Si per rimar has de forçar una paraula o capgirar l'ordre de la frase, canvia la frase: val més una rima assonant natural que una consonant forçada.
 - Només el text que es llegirà: sense títols, acotacions, emojis, llistes, cometes per decorar ni explicacions.
 - Xifres i sigles escrites tal com es diuen.
 - Mai noms d'alumnes ni res que permeti saber qui són. Noms de mestres només si surten a les respostes, i sempre amb estima.
@@ -43,12 +47,15 @@ const llista = (titol, elements) =>
 export function promptTros(respostes, altres = [], anterior = '') {
   return `Escriu el tros d'un mestre per a la part divertida, a partir de les seves respostes.
 
-- Entre 25 i 55 paraules: uns quinze segons de veu.
+- De 4 a 6 versos d'unes set o vuit síl·labes, rimats de dos en dos (AABB). Uns quinze segons de veu.
 - Tria el que faci més riure i lliga-ho en un tros amb sentit. No cal fer servir totes les respostes.
 - En tercera persona o impersonal: que no es pugui saber qui ha respost.
 - El text sencer ja comença amb «Al desembre a l'escola…»: no ho repeteixis.
+- La situació amb alumnes pot ser de qualsevol moment, no cal que sigui al desembre.
 - Si la resposta lliure és emotiva i no fa riure, no la facis servir aquí: anirà al final.
-${llista('No repeteixis el que ja diuen aquests altres trossos:', altres)}${
+- Les bromes del context, fes-les servir només si les respostes d'aquest mestre hi apunten. No n'afegeixis pel teu compte.
+- Cada tros ha de parlar d'una cosa diferent. Si un tema, una broma, un objecte o una persona ja surt als altres trossos, no en facis el centre d'aquest: tria una altra resposta o un altre angle. Com a molt, una picada d'ullet.
+${llista('Altres trossos que ja hi són:', altres)}${
     anterior ? `\nAquest tros ja s'havia escrit així i se'n vol un altre de diferent:\n${anterior}\n` : ''
   }
 Respostes:
@@ -62,11 +69,11 @@ export function promptFinal(perQue, lliures = []) {
 
 - Fes-lo amb les respostes de tot el grup a «Per què, malgrat tot, el dilluns tornes a entrar a l'aula?». Teixeix-les en un sol text, com si parlessin moltes veus, sense dir de qui és cada cosa.
 - Si alguna de les respostes lliures és emotiva i hi encaixa, també la pots fer servir. Les que són de riure, no.
-- Entre 60 i 110 paraules.
+- Vers lliure, de 8 a 14 versos curts, entre 50 i 100 paraules. Aquí no cal rimar: una rima a cada vers sonaria a felicitació de Nadal. Fes que el ritme vingui d'una repetició que torni com una tornada.
 - Comença amb una transició breu des de la part divertida.
 - Emoció de debò, concreta, amb imatges de l'aula. Res d'ensucrat ni de frases de pòster.
 - La idea de fons: entre tots fem llum a l'escola.
-- Acaba amb una frase curta i rodona.
+- Acaba amb dos versos curts que rimin, perquè tanqui rodó.
 ${llista('Respostes a «Per què, malgrat tot, el dilluns tornes a entrar a l’aula?»:', perQue)}${llista(
     'Respostes lliures:',
     lliures,
@@ -77,10 +84,11 @@ ${llista('Respostes a «Per què, malgrat tot, el dilluns tornes a entrar a l’
 export function promptInici(trossos = []) {
   return `Escriu l'inici del text. Ha de començar exactament amb «Al desembre a l'escola…».
 
-- Entre 35 i 70 paraules.
+- De 4 a 8 versos rimats de dos en dos (AABB). El primer vers és «Al desembre a l'escola…».
 - Presenta el desembre a l'escola amb humor, a partir del context i de les bromes del claustre.
+- Fes servir les bromes que no surten als trossos: el que ja diuen els trossos, no ho avancis.
 - Ha de deixar pas als trossos de cada mestre, que vindran just després.
-${llista('No avancis el que ja diuen aquests trossos:', trossos)}`;
+${llista('Trossos que vindran després:', trossos)}`;
 }
 
 export async function escriu(clau, { context, prompt }) {
@@ -159,7 +167,9 @@ export function neteja(text) {
   return t;
 }
 
-// Durada aproximada a la veu: unes 2,6 paraules per segon.
+// Durada aproximada a la veu: unes 2,6 paraules per segon, i una petita pausa a cada final de vers.
 export const PARAULES_PER_SEGON = 2.6;
+const PAUSA_VERS = 0.3;
 export const paraules = (text) => (String(text || '').match(/[\p{L}\p{N}’'·-]+/gu) || []).length;
-export const segons = (text) => paraules(text) / PARAULES_PER_SEGON;
+const salts = (text) => Math.max(0, String(text || '').split('\n').filter((l) => l.trim()).length - 1);
+export const segons = (text) => paraules(text) / PARAULES_PER_SEGON + salts(text) * PAUSA_VERS;

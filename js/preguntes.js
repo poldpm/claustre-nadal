@@ -22,7 +22,7 @@ export const PREGUNTES = [
   {
     clau: 'q3',
     text: 'Una frase o una situació amb alumnes que t’hagi fet riure',
-    ajuda: 'Sense dir qui era.',
+    ajuda: 'Sense dir qui era. De qualsevol moment dels teus anys de mestre: no cal que sigui al desembre.',
   },
   {
     clau: 'q4',
@@ -30,11 +30,12 @@ export const PREGUNTES = [
   },
   {
     clau: 'q5',
-    text: 'Premi ___ per a ___ perquè ___',
+    text: 'Inventa un premi i dona’l a qui se’l mereixi',
+    ajuda: 'Completa les tres parts de la frase.',
     parts: [
-      { clau: 'q5a', etiqueta: 'Premi' },
-      { clau: 'q5b', etiqueta: 'per a' },
-      { clau: 'q5c', etiqueta: 'perquè' },
+      { clau: 'q5a', etiqueta: 'Premi', pista: 'a la… / al…' },
+      { clau: 'q5b', etiqueta: 'per a', pista: 'qui se l’emporta' },
+      { clau: 'q5c', etiqueta: 'perquè', pista: 'què ha fet per guanyar-lo' },
     ],
   },
   {
@@ -65,7 +66,7 @@ export function respostesDelTros(r = {}) {
   afegeix(PREGUNTES[2].text, net(r.q3));
   afegeix(PREGUNTES[3].text, net(r.q4));
   const [a, b, c] = [net(r.q5a), net(r.q5b), net(r.q5c)];
-  if (a || b || c) afegeix('Premi ___ per a ___ perquè ___', `Premi ${a || '…'} per a ${b || '…'} perquè ${c || '…'}`);
+  if (a || b || c) afegeix('Un premi inventat (Premi ___ per a ___ perquè ___)', `Premi ${a || '…'} per a ${b || '…'} perquè ${c || '…'}`);
   afegeix(PREGUNTES[6].text, net(r.q7));
   return linies;
 }
