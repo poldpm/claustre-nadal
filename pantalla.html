@@ -70,6 +70,17 @@
       // La veu en off: sona aquí quan en Pol toca «Comença».
       muntaVeuPantalla(document.body, { sala, canal });
 
+      // Que l'ordinador no apagui la pantalla ni s'adormi mentre la pàgina és oberta.
+      const despert = async () => {
+        try {
+          if (document.visibilityState === 'visible') await navigator.wakeLock?.request('screen');
+        } catch (err) {
+          console.warn('[pantalla] wake lock', err);
+        }
+      };
+      despert();
+      document.addEventListener('visibilitychange', despert);
+
       // El ratolí i el botó de pantalla completa només surten quan es mou el ratolí.
       let t;
       addEventListener('mousemove', () => {
