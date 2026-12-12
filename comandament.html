@@ -93,6 +93,7 @@
         atura: () => ordresVeu.atura(sala).catch((err) => console.warn('[veu]', err)),
         provaSo: (id) => ordresVeu.provaSo(sala, id, veuSala.ara()).catch((err) => console.warn('[veu]', err)),
         bonNadal: (id) => ordresVeu.bonNadal(sala, id, veuSala.ara()).catch((err) => console.warn('[veu]', err)),
+        apaga: (rev) => ordresVeu.apaga(sala, rev, veuSala.ara()).catch((err) => console.warn('[veu]', err)),
       };
 
       muntaComandament(arrel, {

@@ -7,6 +7,12 @@
   contain: strict;
 }
 
+/* «Apaga ESCORIAL»: tot s'esvaeix a poc a poc fins a negre (en tornar a començar, torna de cop) */
+.pantalla.apagada .escenari {
+  opacity: 0;
+  transition: opacity 4s ease-in-out;
+}
+
 .pantalla .escenari {
   position: absolute;
   top: 0;

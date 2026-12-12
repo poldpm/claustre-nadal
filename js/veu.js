@@ -8,6 +8,7 @@
 //   text/audio/<id>/<i>      trossos de l'MP3 en base64
 //   text/bon-nadal           { id, n, mida, durada, text, nom, t }   «Bon Nadal!»: sona quan en Pol toca el botó, després d'ESCORIAL
 //   text/bon-nadal-sona      { id, t }   en Pol ha tocat «Bon Nadal» al comandament
+//   text/apagat              { rev, t }   en Pol ha tocat «Apaga ESCORIAL»: val per al final que té aquest rev de l'estat
 //   text/veu-pujant          id d'un àudio que s'està desant (per netejar-lo si es queda a mitges)
 //   text/sona                { id, t0, pausa }   t0: hora del servidor (ms) en què l'àudio és al segon 0;
 //                            pausa: segon on s'ha aturat (si està en pausa)
@@ -100,12 +101,12 @@ export async function baixaVeu(sala, veu, { progres } = {}) {
 
 export const esborraVeu = (sala) =>
   Promise.all(
-    ['veu', 'bon-nadal', 'audio', 'veu-pujant', 'bon-nadal-pujant', 'sona', 'prova-so', 'bon-nadal-sona'].map((k) => remove(ref(db, `sales/${sala}/text/${k}`))),
+    ['veu', 'bon-nadal', 'audio', 'veu-pujant', 'bon-nadal-pujant', 'sona', 'prova-so', 'bon-nadal-sona', 'apagat'].map((k) => remove(ref(db, `sales/${sala}/text/${k}`))),
   );
 
 // ---- El comandament: què hi ha i ordres ----
 export function escoltaVeu(sala, fn) {
-  const estat = { veu: null, sona: null, bonNadal: null, pantalles: [], desfasament: 0 };
+  const estat = { veu: null, sona: null, bonNadal: null, apagat: null, pantalles: [], desfasament: 0 };
   const avisa = () => fn({ ...estat });
   onValue(ref(db, '.info/serverTimeOffset'), (s) => {
     estat.desfasament = s.val() || 0;
@@ -122,6 +123,10 @@ export function escoltaVeu(sala, fn) {
     estat.bonNadal = s.val();
     avisa();
   }, (err) => console.warn('[veu] bon nadal', err));
+  onValue(ref(db, `sales/${sala}/text/apagat`), (s) => {
+    estat.apagat = s.val();
+    avisa();
+  }, (err) => console.warn('[veu] apagat', err));
   onValue(ref(db, `sales/${sala}/text/pantalla`), (s) => {
     estat.pantalles = Object.values(s.val() || {});
     avisa();
@@ -147,10 +152,31 @@ export const ordresVeu = {
       pausa: null,
     }),
   atura: (sala) =>
-    Promise.all(['sona', 'bon-nadal-sona'].map((k) => remove(ref(db, `sales/${sala}/text/${k}`)))),
+    Promise.all(['sona', 'bon-nadal-sona', 'apagat'].map((k) => remove(ref(db, `sales/${sala}/text/${k}`)))),
   provaSo: (sala, id, ara) => set(ref(db, `sales/${sala}/text/prova-so`), { id, t: Math.round(ara) }),
   bonNadal: (sala, id, ara) => set(ref(db, `sales/${sala}/text/bon-nadal-sona`), { id, t: Math.round(ara) }),
+  apaga: (sala, rev, ara) => set(ref(db, `sales/${sala}/text/apagat`), { rev, t: Math.round(ara) }),
 };
+
+// ---- La pantalla: «Apaga ESCORIAL» ho esvaeix tot fins a negre ----
+// Només val per al final en què en Pol l'ha tocat (el mateix rev de l'estat): un ordre vell no apaga el següent.
+export function muntaApagat(arrel, { sala, canal }) {
+  let apagat = null;
+  let estat = null;
+  const pinta = () => arrel.classList.toggle('apagada', Boolean(apagat && estat?.fase === 'final' && apagat.rev === estat.rev));
+  onValue(
+    ref(db, `sales/${sala}/text/apagat`),
+    (s) => {
+      apagat = s.val();
+      pinta();
+    },
+    (err) => console.warn('[veu] apagat', err),
+  );
+  canal.escolta((e) => {
+    estat = e;
+    pinta();
+  });
+}
 
 // ---- La pantalla: baixa l'àudio i el fa sonar quan toca ----
 export function muntaVeuPantalla(arrel, { sala, canal }) {
