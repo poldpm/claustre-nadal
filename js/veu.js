@@ -6,23 +6,23 @@
 //
 //   text/veu                 { id, n, mida, durada, font, nom, origen, t }   l'àudio que hi ha ara
 //   text/audio/<id>/<i>      trossos de l'MP3 en base64
-//   text/bon-nadal           { id, n, mida, durada, text, nom, t }   el que diu la veu quan ESCORIAL ja és fet
+//   text/bon-nadal           { id, n, mida, durada, text, nom, t }   «Bon Nadal!»: sona quan en Pol toca el botó, després d'ESCORIAL
+//   text/bon-nadal-sona      { id, t }   en Pol ha tocat «Bon Nadal» al comandament
 //   text/veu-pujant          id d'un àudio que s'està desant (per netejar-lo si es queda a mitges)
 //   text/sona                { id, t0, pausa }   t0: hora del servidor (ms) en què l'àudio és al segon 0;
 //                            pausa: segon on s'ha aturat (si està en pausa)
-//   text/pantalla/<connexió> { audio, so, prova, bonNadal, t }   què té cada pantalla: l'àudio baixat, si el so
-//                            està desbloquejat, l'última prova de so que hi ha sonat i el «Bon Nadal!» baixat
+//   text/pantalla/<connexió> { audio, so, prova, bonNadal, bnSonat, t }   què té cada pantalla: l'àudio baixat, si el so
+//                            està desbloquejat, l'última prova de so que hi ha sonat, el «Bon Nadal!» baixat i l'últim
+//                            «Bon Nadal» que hi ha sonat
 //   text/prova-so            { id, t }   en Pol demana quatre tocs a la pantalla per provar el so
 
 import { ref, onValue, set, get, update, remove, onDisconnect, serverTimestamp } from '../vendor/firebase.mjs';
 import { db } from './fb.js';
-import { ordres } from './canal.js';
 
 const MIDA_TROS = 384 * 1024; // bytes d'MP3 per tros (uns 512 kB en base64)
 const MARGE_INICI = 1.2; // segons: l'ordre arriba a la pantalla abans que comenci a sonar
 const TARD_PERMES = 1.5; // si la pantalla arriba tard menys que això, comença igualment pel principi
-// «Bon Nadal!» sona quan ESCORIAL ja és fet: la sala a les fosques (1,9 s) i l'onada de noms (uns 4 s).
-const ESPERA_BON_NADAL = 6.5;
+const VIGENT = 15_000; // ms: una ordre de so (prova o «Bon Nadal») més vella que això ja no sona
 
 const ctxAudio = () => new (window.AudioContext || window.webkitAudioContext)();
 
@@ -100,12 +100,12 @@ export async function baixaVeu(sala, veu, { progres } = {}) {
 
 export const esborraVeu = (sala) =>
   Promise.all(
-    ['veu', 'bon-nadal', 'audio', 'veu-pujant', 'bon-nadal-pujant', 'sona', 'prova-so'].map((k) => remove(ref(db, `sales/${sala}/text/${k}`))),
+    ['veu', 'bon-nadal', 'audio', 'veu-pujant', 'bon-nadal-pujant', 'sona', 'prova-so', 'bon-nadal-sona'].map((k) => remove(ref(db, `sales/${sala}/text/${k}`))),
   );
 
 // ---- El comandament: què hi ha i ordres ----
 export function escoltaVeu(sala, fn) {
-  const estat = { veu: null, sona: null, pantalles: [], desfasament: 0 };
+  const estat = { veu: null, sona: null, bonNadal: null, pantalles: [], desfasament: 0 };
   const avisa = () => fn({ ...estat });
   onValue(ref(db, '.info/serverTimeOffset'), (s) => {
     estat.desfasament = s.val() || 0;
@@ -118,6 +118,10 @@ export function escoltaVeu(sala, fn) {
     estat.sona = s.val();
     avisa();
   }, (err) => console.warn('[veu] sona', err));
+  onValue(ref(db, `sales/${sala}/text/bon-nadal`), (s) => {
+    estat.bonNadal = s.val();
+    avisa();
+  }, (err) => console.warn('[veu] bon nadal', err));
   onValue(ref(db, `sales/${sala}/text/pantalla`), (s) => {
     estat.pantalles = Object.values(s.val() || {});
     avisa();
@@ -142,8 +146,10 @@ export const ordresVeu = {
       t0: Math.round(ara + 500 - (sona.pausa || 0) * 1000),
       pausa: null,
     }),
-  atura: (sala) => remove(ref(db, `sales/${sala}/text/sona`)),
+  atura: (sala) =>
+    Promise.all(['sona', 'bon-nadal-sona'].map((k) => remove(ref(db, `sales/${sala}/text/${k}`)))),
   provaSo: (sala, id, ara) => set(ref(db, `sales/${sala}/text/prova-so`), { id, t: Math.round(ara) }),
+  bonNadal: (sala, id, ara) => set(ref(db, `sales/${sala}/text/bon-nadal-sona`), { id, t: Math.round(ara) }),
 };
 
 // ---- La pantalla: baixa l'àudio i el fa sonar quan toca ----
@@ -158,11 +164,10 @@ export function muntaVeuPantalla(arrel, { sala, canal }) {
   let font = null; // l'AudioBufferSourceNode que sona
   let sonant = null; // { id, t0 } de l'ordre que està sonant
   let baixant = null;
-  let fiVeu = null; // quan (en temps de l'AudioContext) s'acaba la veu que sona
   const bn = { meta: null, buffer: null, id: null, baixant: null }; // «Bon Nadal!»
   let bnFont = null;
-  let bnQuan = null;
-  let tFinal = null; // quan ha començat ESCORIAL (en temps de l'AudioContext)
+  let bnSonat = null; // id de l'últim «Bon Nadal» que ha sonat aquí
+  let bnPendent = null; // un «Bon Nadal» que ha arribat amb el so bloquejat o sense l'àudio baixat
   const ara = () => Date.now() + desfasament;
 
   const avis = document.createElement('p');
@@ -184,6 +189,7 @@ export function muntaVeuPantalla(arrel, { sala, canal }) {
       so: ctx.state === 'running',
       prova: provaFeta,
       bonNadal: bn.buffer ? bn.id : null,
+      bnSonat,
       t: serverTimestamp(),
     }).catch((err) => console.warn('[veu] estat pantalla', err));
   };
@@ -205,7 +211,7 @@ export function muntaVeuPantalla(arrel, { sala, canal }) {
       o.stop(t0 + 0.42);
     }
   }
-  const provaVigent = (p) => p?.id && p.id !== provaFeta && Math.abs(ara() - (p.t || 0)) < 15_000;
+  const provaVigent = (p) => p?.id && p.id !== provaFeta && Math.abs(ara() - (p.t || 0)) < VIGENT;
   function fesProva(p) {
     if (!provaVigent(p)) return;
     if (ctx.state !== 'running' || font) {
@@ -242,6 +248,7 @@ export function muntaVeuPantalla(arrel, { sala, canal }) {
     informa();
     sincronitza();
     if (ctx.state === 'running' && provaPendent) fesProva(provaPendent);
+    if (ctx.state === 'running' && bnPendent) fesBonNadal(bnPendent);
   });
 
   function atura() {
@@ -256,10 +263,9 @@ export function muntaVeuPantalla(arrel, { sala, canal }) {
       font = null;
     }
     sonant = null;
-    fiVeu = null;
   }
 
-  // «Bon Nadal!»: quan ESCORIAL ja és fet i, si la veu encara sonava, quan s'acaba.
+  // «Bon Nadal!»: sona quan en Pol toca el botó del comandament (després d'ESCORIAL).
   function aturaBn() {
     if (!bnFont) return;
     try {
@@ -269,31 +275,29 @@ export function muntaVeuPantalla(arrel, { sala, canal }) {
     }
     bnFont.disconnect();
     bnFont = null;
-    bnQuan = null;
   }
-  function programaBonNadal() {
-    if (!bn.buffer || tFinal == null || ctx.state !== 'running') return;
-    if (bnFont && ctx.currentTime >= bnQuan) return; // ja sona, o ja ha sonat
-    let quan = tFinal + ESPERA_BON_NADAL;
-    if (fiVeu != null) quan = Math.max(quan, fiVeu + 0.8);
-    else if (sona && sona.pausa != null) return aturaBn(); // la veu està en pausa: s'espera
-    quan = Math.max(quan, ctx.currentTime + 0.05);
-    if (bnFont && Math.abs(bnQuan - quan) < 0.05) return;
+  const bnVigent = (o) => o?.id && o.id !== bnSonat && Math.abs(ara() - (o.t || 0)) < VIGENT;
+  function fesBonNadal(o) {
+    bnPendent = null;
+    if (!bnVigent(o) || fase !== 'final') return;
+    if (ctx.state !== 'running' || !bn.buffer) {
+      bnPendent = o; // sonarà quan es desbloquegi el so o quan s'acabi de baixar
+      return;
+    }
     aturaBn();
     const f = ctx.createBufferSource();
     f.buffer = bn.buffer;
     f.connect(ctx.destination);
-    f.start(quan);
+    f.start();
+    f.onended = () => {
+      if (bnFont === f) bnFont = null;
+    };
     bnFont = f;
-    bnQuan = quan;
+    bnSonat = o.id;
+    informa();
   }
 
   function sincronitza() {
-    sincronitzaVeu();
-    programaBonNadal();
-  }
-
-  function sincronitzaVeu() {
     const hauria =
       buffer && sona && sona.id === bufferId && sona.pausa == null && fase !== 'espera' && Number.isFinite(sona.t0);
     if (!hauria) return atura();
@@ -309,13 +313,8 @@ export function muntaVeuPantalla(arrel, { sala, canal }) {
     f.connect(ctx.destination);
     if (pos < 0) f.start(ctx.currentTime - pos, 0);
     else f.start(0, pos);
-    fiVeu = ctx.currentTime + Math.max(0, -pos) + buffer.duration - Math.max(0, pos);
     f.onended = () => {
-      if (font !== f) return;
-      font = null;
-      // La veu s'ha acabat sola: surt ESCORIAL (si en Pol no l'ha fet sortir abans).
-      if (sona && sona.pausa == null && fase === 'llums') ordres.final(canal);
-      programaBonNadal();
+      if (font === f) font = null;
     };
     font = f;
     sonant = { id: sona.id, t0: sona.t0 };
@@ -377,7 +376,7 @@ export function muntaVeuPantalla(arrel, { sala, canal }) {
       bn.buffer = buf;
       bn.id = m.id;
       informa();
-      programaBonNadal();
+      if (bnPendent) fesBonNadal(bnPendent);
     } catch (err) {
       console.warn('[veu] no s’ha pogut baixar el Bon Nadal', err);
       setTimeout(() => {
@@ -401,17 +400,20 @@ export function muntaVeuPantalla(arrel, { sala, canal }) {
     (err) => console.warn('[veu] bon nadal', err),
   );
   onValue(
+    ref(db, `sales/${sala}/text/bon-nadal-sona`),
+    (s) => fesBonNadal(s.val()),
+    (err) => console.warn('[veu] bon nadal sona', err),
+  );
+  onValue(
     ref(db, `sales/${sala}/text/prova-so`),
     (s) => fesProva(s.val()),
     (err) => console.warn('[veu] prova', err),
   );
   canal.escolta((e) => {
-    const abans = fase;
     fase = e.fase;
-    if (fase === 'final' && abans === 'llums') tFinal = ctx.currentTime;
     if (fase !== 'final') {
-      tFinal = null;
       aturaBn();
+      bnPendent = null;
     }
     sincronitza();
   });

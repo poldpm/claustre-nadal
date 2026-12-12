@@ -44,8 +44,8 @@ La llum del mòbil es dibuixa amb WebGL (`js/llum.js`); si un mòbil no en té, 
 - Pla B: «Puja un àudio» (un MP3 fet a la web d'ElevenLabs, per exemple).
 - L'MP3 es desa a Firebase per trossos en base64 (`text/veu`, `text/audio/<id>/<n>`, `js/veu.js`). La pantalla gran el baixa i el fa sonar amb Web Audio.
 - Al comandament, si hi ha veu, el botó gran és «Comença» (amb dos tocs): la veu i els mòbils alhora. Hi ha «Pausa» / «Continua». «Torna a començar» atura la veu.
-- ESCORIAL surt sol quan s'acaba la veu: ho fa la pantalla en acabar l'àudio i, si no, el comandament 2,5 s després. «Final: ESCORIAL» encara hi és per avançar-lo, i no atura la veu.
-- «Bon Nadal!»: després de fer la veu, el panell en fa un segon àudio curt amb la mateixa veu (`text/bon-nadal`; la frase es pot canviar a la secció 5). La pantalla el fa sonar 6,5 s després que comenci ESCORIAL (quan ja s'ha format) o, si ESCORIAL s'ha avançat, quan s'acaba la veu.
+- ESCORIAL el dispara en Pol amb «Final: ESCORIAL» (dos tocs). No atura la veu.
+- «Bon Nadal!»: després de fer la veu, el panell en fa un segon àudio curt amb la mateixa veu (`text/bon-nadal`; la frase es pot canviar a la secció 5). Quan ESCORIAL és a la pantalla, al lloc del botó del final surt «Bon Nadal», que el fa sonar a la pantalla (`text/bon-nadal-sona`). El comandament diu si ha sonat.
 - L'ordre (`text/sona`) porta l'hora del servidor en què l'àudio és al segon 0. Si la pantalla es recarrega enmig, continua per on anava.
 - «Prova el so» (al comandament, abans de començar) fa sonar quatre tocs a la pantalla, i el comandament diu si han sonat.
 - Els navegadors no deixen sonar res fins que algú toca la pàgina. Si la pantalla té el so bloquejat, ho diu a baix («Toca la pantalla o prem una tecla…»), i el comandament també ho avisa.

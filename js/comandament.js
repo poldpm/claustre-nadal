@@ -13,7 +13,8 @@ const TEXTOS_FASE = {
 // senyals (opcional): funció que rep un callback i l'avisa amb una llista de { text, alerta, href }
 // per ensenyar l'estat de la connexió, la pantalla i els mòbils.
 // veu (opcional): la veu en off (vegeu veu.js). Si n'hi ha, el botó gran és «Comença»: la veu i els mòbils alhora.
-//   { escolta(fn), ara(), comenca(veu), pausa(sona), continua(sona), atura(), provaSo(id) }
+//   { escolta(fn), ara(), comenca(veu), pausa(sona), continua(sona), atura(), provaSo(id), bonNadal(id) }
+//   Després d'ESCORIAL, el botó «Bon Nadal» fa sonar «Bon Nadal!» a la pantalla.
 export function muntaComandament(arrel, { canal, persones, senyals = null, veu = null }) {
   const perId = new Map(persones.map((p) => [p.id, p]));
   const uid = Math.random().toString(36).slice(2, 8);
@@ -64,7 +65,8 @@ export function muntaComandament(arrel, { canal, persones, senyals = null, veu =
 
     <footer class="peu">
       <button type="button" class="boto final" data-accio="final">Final: ESCORIAL</button>
-      <p class="final-ajuda" hidden>Surt sol quan s’acaba la veu. Toca’l només si el vols avançar.</p>
+      <button type="button" class="boto final" data-accio="bon-nadal" hidden>Bon Nadal</button>
+      <p class="bn-estat" role="status" hidden></p>
       <button type="button" class="boto discret" data-accio="reinicia">Torna a començar</button>
     </footer>`;
 
@@ -177,7 +179,7 @@ export function muntaComandament(arrel, { canal, persones, senyals = null, veu =
     const enEspera = fase === 'espera';
     caixaVeu.hidden = !veu || (!teVeu() && !enEspera);
     pintaEncen();
-    $('.final-ajuda').hidden = !teVeu();
+    pintaBn();
     if (caixaVeu.hidden) return;
     const v = ev.veu;
     const dur = v?.durada || 0;
@@ -252,17 +254,45 @@ export function muntaComandament(arrel, { canal, persones, senyals = null, veu =
       pintaVeu();
     }, 25_000);
   });
-  // ESCORIAL surt sol quan s'acaba la veu. Normalment ho fa la pantalla; si no hi és, ho fa el comandament.
-  let darrerFinalSol = 0;
-  function finalSol() {
-    if (fase !== 'llums' || !teVeu()) return;
-    const s = ev.sona;
-    const dur = ev.veu.durada || 0;
-    if (!s || s.id !== ev.veu.id || s.pausa != null || !dur) return;
-    if ((veu.ara() - s.t0) / 1000 < dur + 2.5 || Date.now() - darrerFinalSol < 3000) return;
-    darrerFinalSol = Date.now();
-    ordres.final(canal);
+  // «Bon Nadal»: surt al lloc d'ESCORIAL quan ESCORIAL ja és a la pantalla.
+  const botoBn = $('[data-accio="bon-nadal"]');
+  let bnOrdre = null; // { id, enviada }
+  let finalDes = 0; // quan ha començat ESCORIAL, perquè el toc de confirmar el final no faci sonar el «Bon Nadal»
+  function pintaBn() {
+    const enFinal = Boolean(veu) && fase === 'final';
+    botoBn.hidden = !enFinal;
+    $('[data-accio="final"]').hidden = enFinal;
+    const linia = $('.bn-estat');
+    if (!enFinal) {
+      linia.hidden = true;
+      return;
+    }
+    const m = ev.bonNadal;
+    const bloquejat = ev.pantalles.length && !ev.pantalles.some((p) => p?.so);
+    const teLaPantalla = m && ev.pantalles.some((p) => p?.bonNadal === m.id);
+    const fet = bnOrdre && ev.pantalles.some((p) => p?.bnSonat === bnOrdre.id);
+    const esperant = bnOrdre && Date.now() - bnOrdre.enviada < 4000;
+    let text = '';
+    if (!m) text = 'Encara no hi ha el «Bon Nadal!»: fes-lo al panell, a la secció 5.';
+    else if (fet) text = 'Ha sonat a la pantalla.';
+    else if (!ev.pantalles.length) text = 'La pantalla no està connectada.';
+    else if (bloquejat) text = 'La pantalla té el so bloquejat: toca-la un cop i sonarà.';
+    else if (!teLaPantalla) text = 'La pantalla encara està baixant el «Bon Nadal!»…';
+    else if (bnOrdre && esperant) text = 'Sonant a la pantalla…';
+    else if (bnOrdre) text = 'La pantalla no ha respost. Torna-ho a provar.';
+    botoBn.disabled = !m || Date.now() - finalDes < 1500;
+    linia.hidden = !text;
+    linia.textContent = text;
+    linia.dataset.bo = fet ? 'si' : 'no';
   }
+  botoBn.addEventListener('click', () => {
+    if (botoBn.disabled || fase !== 'final') return;
+    const id = Math.random().toString(36).slice(2, 10);
+    bnOrdre = { id, enviada: Date.now() };
+    veu.bonNadal(id);
+    pintaBn();
+    setTimeout(pintaBn, 4100); // si la pantalla no ha respost, es diu
+  });
   botoPausa.addEventListener('click', () => {
     const s = ev.sona;
     if (!s) return;
@@ -276,7 +306,6 @@ export function muntaComandament(arrel, { canal, persones, senyals = null, veu =
     });
     setInterval(() => {
       if (ev.sona && fase !== 'espera') pintaVeu();
-      finalSol();
     }, 500);
   }
 
@@ -329,6 +358,11 @@ export function muntaComandament(arrel, { canal, persones, senyals = null, veu =
   canal.escolta((e) => {
     arrel.removeAttribute('aria-busy');
     arrel.dataset.fase = e.fase;
+    if (e.fase === 'final' && fase !== 'final') {
+      finalDes = Date.now();
+      setTimeout(pintaVeu, 1600);
+    }
+    if (e.fase !== 'final') bnOrdre = null;
     fase = e.fase;
     pintaVeu();
     $('.fase').textContent = TEXTOS_FASE[e.fase] || '';

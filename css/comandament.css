@@ -174,16 +174,27 @@
   display: none;
 }
 
-.comandament .final-ajuda[hidden] {
+.comandament .final[hidden],
+.comandament .bn-estat[hidden] {
   display: none;
 }
 
-.comandament .final-ajuda {
-  margin: 0 0 var(--e2);
+/* «Bon Nadal»: surt on era «Final: ESCORIAL» */
+.comandament [data-accio='bon-nadal']:not(:disabled) {
+  background: var(--granat);
+  border-color: var(--vermell);
+}
+
+.comandament .bn-estat {
+  margin: 0;
   font-size: 13px;
   line-height: 1.4;
   color: var(--paper-3);
   text-align: center;
+}
+
+.comandament .bn-estat[data-bo='si'] {
+  color: var(--paper-2);
 }
 
 .comandament .encen-ajuda {

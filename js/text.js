@@ -712,7 +712,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
     if (!errVeu && !pendent && (!bnm || bnm.nom !== v.nom)) fesBonNadal(bnm?.text || BON_NADAL);
   }
 
-  // ---- «Bon Nadal!»: el que diu la veu quan ESCORIAL ja és fet ----
+  // ---- «Bon Nadal!»: el que diu la veu quan en Pol toca «Bon Nadal» al comandament ----
 
   async function fesBonNadal(frase) {
     const v = veuActual();
@@ -774,7 +774,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
     cosBn.dataset.firma = firma;
     cosBn.innerHTML = `
       <form class="bn-form">
-        <label for="bn-${sala}">Després d’ESCORIAL, la veu diu</label>
+        <label for="bn-${sala}">Quan toquis «Bon Nadal» al comandament, la veu diu</label>
         <div class="clau-fila">
           <input id="bn-${sala}" class="camp" maxlength="80" autocomplete="off" />
           <button type="submit" class="boto secundari"></button>
