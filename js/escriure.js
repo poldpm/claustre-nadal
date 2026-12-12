@@ -89,7 +89,8 @@ export async function muntaEscriure(arrel, { llegeix, desa, envia, escoltaObert,
           <button type="button" class="boto principal" data-accio="comenca">${comencat ? 'Continua' : 'Comença'}</button>
         </div>`;
       arrel.querySelector('[data-accio="comenca"]').addEventListener('click', () => {
-        actual = Math.min(posicio.llegeix(), PREGUNTES.length - 1);
+        // Si no hi ha cap resposta desada (per exemple, després d'esborrar les proves), es comença per la primera.
+        actual = comencat ? Math.min(posicio.llegeix(), PREGUNTES.length - 1) : 0;
         pinta('pregunta');
       });
     } else if (quina === 'tancat') {
