@@ -8,9 +8,9 @@ export const PREGUNTES = [
     clau: 'q1',
     text: 'Al desembre, el que més se sent pels passadissos és…',
     opcions: [
-      '«Qui té la cinta adhesiva?»',
-      'Nadales en bucle',
-      '«Quan fem vacances?»',
+      '«On són les pistoles de silicona?»',
+      '«Ja he acabat els informes!»',
+      '«Quant falta per a les vacances?»',
       '«Algú ha vist les tisores?»',
     ],
   },
