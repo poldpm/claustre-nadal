@@ -741,3 +741,95 @@
     padding-top: var(--e5);
   }
 }
+
+/* 4 · El text sencer: per llegir-lo de cap a peus */
+.text-pol .sencer-cos {
+  display: grid;
+  gap: var(--e4);
+}
+
+.text-pol .sencer-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--e3);
+}
+
+.text-pol .sencer-durada {
+  font-size: 15px;
+  color: var(--paper-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-pol .sencer-durada strong {
+  font-weight: 600;
+  color: var(--paper);
+}
+
+.text-pol .sencer-validat {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e1) var(--e3);
+  border: 1px solid var(--granat);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffd8cf;
+}
+
+.text-pol .sencer-text {
+  max-width: none;
+  padding: var(--e5) var(--e5);
+  border: 1px solid var(--linia);
+  border-radius: var(--radi);
+  background: var(--negre-2);
+  font-size: 19px;
+  line-height: 1.65;
+  transition: opacity var(--rapid);
+}
+
+.text-pol .sencer-cos.treballant .sencer-text {
+  opacity: 0.45;
+}
+
+.text-pol .sencer-cos .editor .camp {
+  min-height: 320px;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.text-pol .sencer-demana {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: var(--e2);
+}
+
+.text-pol .sencer-demana label {
+  grid-column: 1 / -1;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.text-pol .sencer-demana textarea {
+  min-height: 0;
+}
+
+.text-pol .sencer-accions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+}
+
+@media (max-width: 480px) {
+  .text-pol .sencer-text {
+    padding: var(--e4);
+    font-size: 18px;
+  }
+
+  .text-pol .sencer-demana {
+    grid-template-columns: 1fr;
+  }
+}

@@ -33,7 +33,9 @@ La llum del mòbil es dibuixa amb WebGL (`js/llum.js`); si un mòbil no en té, 
 - Qui respon no veu mai el seu tros.
 - La IA és Claude (`claude-opus-5-5`, amb els models de recanvi del servidor activats), cridada des del navegador d'en Pol (`js/ia.js`). La clau de Claude només es guarda al `localStorage` de l'aparell on la posa: no és mai al repositori ni a Firebase. Sense clau, el panell es veu igual però no escriu.
 - Les «bromes del claustre» (context per a la IA) es guarden a Firebase (`sales/<sala>/text/context`, només per al compte de les llums), mai aquí.
-- Dades: `sales/<sala>/escriure/obert`, `sales/<sala>/respostes/<uid>` (`{ r: { q1…q7 }, fet, t }`) i `sales/<sala>/text/` (`fragments`, `inici`, `final`, `context`).
+- El text va en vers: els trossos i l'inici, en rodolins; el final, en vers lliure que tanca amb dos versos rimats. Cada tros veu els altres i no en repeteix el tema.
+- Al final, «Fes el text sencer»: la IA ho cus tot en un sol text, ben lligat i humà. En Pol el llegeix sencer, l'edita a mà o demana canvis a la IA («Desfés» torna enrere un pas) i el dona per bo. Després ve la veu en off.
+- Dades: `sales/<sala>/escriure/obert`, `sales/<sala>/respostes/<uid>` (`{ r: { q1…q7 }, fet, t }`) i `sales/<sala>/text/` (`fragments`, `inici`, `final`, `sencer`, `context`).
 
 ## Firebase
 

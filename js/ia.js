@@ -91,6 +91,40 @@ export function promptInici(trossos = []) {
 ${llista('Trossos que vindran després:', trossos)}`;
 }
 
+// El que fa que un text soni humà i no de màquina (per cosir-lo i per als canvis).
+const HUMA = `- Que soni humà, com si l'hagués escrit un company del claustre amb gràcia: paraules de cada dia, detalls concrets, ritme variat, alguna sorpresa.
+- Evita el to de màquina: frases solemnes i buides, abstraccions (màgia, essència, viatge, llum interior), enumeracions de tres coses, adjectius de dos en dos, moralines i finals de pòster.`;
+
+// El text sencer: la IA ho cus tot en un sol poema ben lligat.
+export function promptSencer({ inici = '', trossos = [], final = '' }, maxParaules = 400) {
+  return `Cus el text sencer. Tens l'inici, els trossos de cada mestre en l'ordre en què aniran i el final. Reescriu el que calgui perquè sigui un sol poema ben lligat, que es pugui dir de cap a peus.
+
+- Mantén l'ordre i el que fa gràcia de cada tros. Pots canviar paraules, versos i rimes, ajuntar dos trossos que parlin del mateix i treure el que es repeteixi.
+- Afegeix les transicions que calguin perquè d'un tros es passi a l'altre amb naturalitat.
+- Comença exactament amb «Al desembre a l'escola…».
+- La part divertida, en rodolins (versos rimats de dos en dos). El final és el moment emotiu, mentre les llums formen ESCORIAL: vers lliure, que en conservi l'emoció i acabi amb dos versos rimats.
+- Separa les parts amb una línia en blanc.
+- Com a màxim ${maxParaules} paraules en total: és la veu de tres minuts.
+${HUMA}
+- No t'inventis fets: només el que hi ha a l'inici, als trossos, al final i al context.
+${inici ? `\nInici:\n${inici}\n` : ''}${
+    trossos.length ? `\nTrossos, per ordre:\n${trossos.map((t, i) => `${i + 1}.\n${t}`).join('\n\n')}\n` : ''
+  }${final ? `\nFinal:\n${final}\n` : ''}`;
+}
+
+// Un canvi que en Pol demana sobre el text sencer.
+export function promptCanvi(textSencer, instruccio, maxParaules = 400) {
+  return `Aquest és el text sencer tal com està ara. En Pol hi vol aquest canvi: «${instruccio}»
+
+- Fes aquest canvi. La resta deixa-la igual, tret del que calgui tocar perquè continuï ben lligat i rimant.
+- Torna el text sencer, sense cap explicació.
+- Com a màxim ${maxParaules} paraules.
+${HUMA}
+
+Text sencer:
+${textSencer}`;
+}
+
 export async function escriu(clau, { context, prompt }) {
   const r = await crida(clau, {
     system: sistema(context),

@@ -12,7 +12,18 @@
 import { ref, onValue, update, set, remove, runTransaction } from '../vendor/firebase.mjs';
 import { db } from './fb.js';
 import { respostesDelTros, respostaDelFinal, respostaLliure } from './preguntes.js';
-import { clauClaude, escriu, provaClau, promptTros, promptFinal, promptInici, segons, ErrorIA } from './ia.js';
+import {
+  clauClaude,
+  escriu,
+  provaClau,
+  promptTros,
+  promptFinal,
+  promptInici,
+  promptSencer,
+  promptCanvi,
+  segons,
+  ErrorIA,
+} from './ia.js';
 import qrcode from '../vendor/qrcode.mjs';
 
 const MAXIM = 180; // segons
@@ -99,6 +110,11 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
       <p class="ajuda">Els trossos que has tret. Si et falta text, els pots tornar a posar.</p>
       <ol class="targetes llista-reserva"></ol>
     </details>
+
+    <section class="pas sencer" aria-labelledby="t-sencer">
+      <h2 class="pas-titol" id="t-sencer"><span class="num">4</span> El text sencer</h2>
+      <div class="sencer-cos"></div>
+    </section>
 
     <footer class="peu">
       <button type="button" class="boto discret" data-accio="buida">Esborra respostes i trossos</button>
@@ -225,6 +241,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
       remove(lloc('text/fragments')),
       remove(lloc('text/inici')),
       remove(lloc('text/final')),
+      remove(lloc('text/sencer')),
     ]).catch((err) => console.warn('[text] buida', err));
   });
 
@@ -332,6 +349,157 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
     }
   }
 
+  // ---- El text sencer: la IA ho cus tot i en Pol el llegeix, l'edita i el valida ----
+  const peces = () => ({
+    inici: text.inici?.text || '',
+    trossos: trossosAlText().map(([, f]) => f.text),
+    final: text.final?.text || '',
+  });
+  const hiHaPeces = () => {
+    const p = peces();
+    return Boolean(p.inici || p.trossos.length || p.final);
+  };
+  // Una empremta de les peces, per saber si han canviat després de cosir el text.
+  const empremta = () => {
+    const s = JSON.stringify(peces());
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    return String(h >>> 0);
+  };
+  const MAX_PARAULES = 400;
+
+  async function escriuSencer(instruccio = '') {
+    if (!clau) return;
+    const llocS = lloc('text/sencer');
+    const res = await runTransaction(llocS, (s) => {
+      if (s?.estat === 'escrivint' && ara() - (s.t || 0) < ENCALLAT) return undefined;
+      return { ...(s || {}), estat: 'escrivint', t: ara(), err: null, era: s?.estat === 'escrivint' ? (s.era ?? null) : (s?.estat ?? null) };
+    });
+    if (!res.committed) return;
+    const previ = res.snapshot.val() || {};
+    try {
+      const prompt = instruccio ? promptCanvi(previ.text, instruccio, MAX_PARAULES) : promptSencer(peces(), MAX_PARAULES);
+      const t = await escriu(clau, { context: text.context, prompt });
+      await update(llocS, {
+        estat: 'fet',
+        text: t,
+        anterior: previ.text || null,
+        font: instruccio ? (previ.font ?? null) : empremta(),
+        t: ara(),
+        era: null,
+      });
+    } catch (err) {
+      await update(llocS, {
+        estat: previ.text ? 'fet' : 'error',
+        err: err instanceof ErrorIA ? err.message : 'No s’ha pogut escriure.',
+        t: ara(),
+        era: null,
+      });
+    }
+  }
+
+  const accionsSencer = {
+    desa: (t) => {
+      const s = text.sencer || {};
+      return update(lloc('text/sencer'), { text: t.trim(), anterior: s.text || null, estat: 'fet', err: null });
+    },
+    desfes: () => {
+      const s = text.sencer || {};
+      if (!s.anterior) return;
+      return update(lloc('text/sencer'), { text: s.anterior, anterior: s.text || null, estat: 'fet', err: null });
+    },
+    valida: () => update(lloc('text/sencer'), { estat: 'bo', err: null }),
+    desvalida: () => update(lloc('text/sencer'), { estat: 'fet' }),
+  };
+
+  const caixaSencer = $('.sencer-cos');
+  function pintaSencer() {
+    const s = text.sencer;
+    // Mentre s'edita o s'escriu un encàrrec per a la IA, no es torna a pintar.
+    if (caixaSencer.querySelector('.editor:not([hidden])')) return;
+    const demana = caixaSencer.querySelector('.sencer-demana textarea');
+    if (demana && (demana.value.trim() || document.activeElement === demana)) return;
+    const escrivint = s?.estat === 'escrivint' && ara() - (s.t || 0) < ENCALLAT;
+    const canviat = Boolean(s?.text && s.font && s.font !== empremta());
+    const firma = JSON.stringify([s, escrivint, canviat, Boolean(clau), hiHaPeces()]);
+    if (caixaSencer.dataset.firma === firma) return;
+    caixaSencer.dataset.firma = firma;
+
+    if (!s?.text) {
+      caixaSencer.innerHTML = `
+        <p class="ajuda">Quan tinguis l’inici, els trossos i el final, la IA ho cus tot en un sol text: ho lliga, treu el que es repeteix i ho fa sonar humà. Després el llegeixes sencer i el pots editar.</p>
+        ${escrivint ? '<p class="tros-estat escrivint"><span class="llumeta" aria-hidden="true"></span>La IA està cosint el text… (pot trigar un minut)</p>' : ''}
+        ${s?.estat === 'error' ? '<p class="tros-error" role="alert"></p>' : ''}
+        <div class="tros-accions"></div>`;
+      if (s?.estat === 'error') caixaSencer.querySelector('.tros-error').textContent = s.err || 'No s’ha pogut escriure.';
+      if (!escrivint) {
+        caixaSencer
+          .querySelector('.tros-accions')
+          .append(boto('cus', 'Fes el text sencer', () => escriuSencer(), 'si', !clau || !hiHaPeces()));
+      }
+      return;
+    }
+
+    const bo = s.estat === 'bo';
+    caixaSencer.innerHTML = `
+      <div class="sencer-cap">
+        <p class="sencer-durada"><strong>≈ ${mmss(segons(s.text))}</strong> de ${mmss(MAXIM)}</p>
+        ${bo ? '<p class="sencer-validat"><span aria-hidden="true">✓</span> Validat</p>' : ''}
+      </div>
+      ${canviat ? '<p class="bloc-nota">Has canviat trossos després de fer-lo. Si el tornes a fer, es perden els canvis que hi hagis fet.</p>' : ''}
+      ${escrivint ? '<p class="tros-estat escrivint"><span class="llumeta" aria-hidden="true"></span>La IA hi està treballant…</p>' : ''}
+      ${s.err ? '<p class="tros-error" role="alert"></p>' : ''}
+      <p class="tros-text sencer-text"></p>
+      ${editor()}
+      ${
+        bo || escrivint
+          ? ''
+          : `<form class="sencer-demana">
+        <label for="demana-${sala}">Demana un canvi a la IA</label>
+        <textarea id="demana-${sala}" class="camp" rows="2" maxlength="500"
+          placeholder="Per exemple: fes més curt el tros de les tisores, o que el final rimi més."></textarea>
+        <button type="submit" class="boto secundari">Fes-ho</button>
+      </form>`
+      }
+      <div class="tros-accions sencer-accions"></div>
+      ${bo ? '<p class="ajuda sencer-seguent">El següent pas és la veu en off.</p>' : ''}`;
+    caixaSencer.querySelector('.sencer-text').textContent = s.text;
+    if (s.err) caixaSencer.querySelector('.tros-error').textContent = s.err;
+    caixaSencer.classList.toggle('treballant', escrivint);
+
+    const acc = caixaSencer.querySelector('.sencer-accions');
+    if (escrivint) return;
+    if (bo) {
+      acc.append(boto('desvalida', 'Torna a editar-lo', () => accionsSencer.desvalida()));
+      return;
+    }
+    const form = caixaSencer.querySelector('.sencer-demana');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const area = form.querySelector('textarea');
+      const instruccio = area.value.trim();
+      if (!instruccio || !clau) return;
+      area.value = '';
+      area.blur();
+      await escriuSencer(instruccio);
+    });
+    form.querySelector('button').disabled = !clau;
+
+    acc.append(
+      boto('valida', 'El dono per bo', () => accionsSencer.valida(), 'si'),
+      boto('edita', 'Edita', () => obreEditor(caixaSencer, s.text, accionsSencer.desa)),
+    );
+    if (s.anterior) acc.append(boto('desfes', 'Desfés', () => accionsSencer.desfes()));
+    const refes = document.createElement('button');
+    refes.type = 'button';
+    refes.className = 'accio';
+    refes.dataset.accio = 'refes';
+    refes.textContent = 'Torna’l a fer';
+    refes.disabled = !clau || !hiHaPeces();
+    confirma(refes, () => 'Segur? Es perden els canvis. Toca un altre cop', () => escriuSencer());
+    acc.append(refes);
+  }
+
   // ---- Accions sobre els trossos ----
   const trossosAlText = () =>
     Object.entries(fragments())
@@ -420,13 +588,18 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
     pintaBloc('inici', text.inici);
     pintaBloc('final', text.final, totes.map((r) => respostaDelFinal(r?.r)).filter(Boolean).length);
 
-    // Durada del text sencer
-    const peces = [text.inici?.text, ...alText.map(([, f]) => f.text), text.final?.text].filter(Boolean);
-    const total = peces.reduce((s, t) => s + segons(t), 0) + Math.max(0, peces.length - 1) * PAUSA;
+    pintaSencer();
+
+    // Durada: la del text sencer si ja està fet; si no, la suma dels trossos.
+    const sencer = text.sencer?.text;
+    const llista = [text.inici?.text, ...alText.map(([, f]) => f.text), text.final?.text].filter(Boolean);
+    const total = sencer ? segons(sencer) : llista.reduce((s, t) => s + segons(t), 0) + Math.max(0, llista.length - 1) * PAUSA;
     const sobra = total > MAXIM;
     $('.durada').dataset.sobra = sobra ? 'si' : 'no';
-    $('.durada-text').innerHTML = peces.length
-      ? `<strong>≈ ${mmss(total)}</strong> de ${mmss(MAXIM)}${sobra ? ` · sobren ${mmss(total - MAXIM)}: treu algun tros` : ''}`
+    $('.durada-text').innerHTML = sencer || llista.length
+      ? `${sencer ? 'Text sencer ' : ''}<strong>≈ ${mmss(total)}</strong> de ${mmss(MAXIM)}${
+          sobra ? ` · sobren ${mmss(total - MAXIM)}: ${sencer ? 'demana’l més curt' : 'treu algun tros'}` : ''
+        }`
       : `El text sencer: màxim ${mmss(MAXIM)}`;
     $('.durada-barra span').style.width = `${Math.min(100, (total / MAXIM) * 100)}%`;
 
@@ -586,7 +759,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
   function obreEditor(caixa, valor, desa) {
     const ed = caixa.querySelector('.editor');
     const area = ed.querySelector('textarea');
-    const visibles = caixa.querySelectorAll('.tros-text, .tros-accions, .bloc-buit');
+    const visibles = caixa.querySelectorAll('.tros-text, .tros-accions, .bloc-buit, .sencer-demana');
     visibles.forEach((e) => (e.hidden = true));
     ed.hidden = false;
     area.value = valor;
