@@ -16,26 +16,31 @@ export const clauClaude = {
 
 export class ErrorIA extends Error {}
 
-// Com la veu presenta el grup, disfressat de fades. Ho ha escrit en Pol: va paraula per paraula.
+// Com la veu presenta el grup, disfressat de fades. Ho ha escrit en Pol: si lliga tal qual, perfecte;
+// si no, la IA l'adapta, però hi han de ser les idees.
 export const PRESENTACIO =
   "Les fades de l'Escorial, les que ens mereixem pel pressupost de l'escola: les més barates de totes, tretes del basar de davant i aprofitant totes les ofertes possibles… però, això sí… demanades prèviament a la comanda de material i amb el tiquet entregat a porteria!";
 
-const REGLA_PRESENTACIO = `La presentació de les fades és d'en Pol i va paraula per paraula: no la rimis ni en canviïs cap paraula. La pots partir en línies a les pauses. Surt una sola vegada.`;
+const REGLA_PRESENTACIO = `La presentació de les fades parteix d'aquesta frase d'en Pol:
+«${PRESENTACIO}»
+Si lliga tal qual amb la resta, fes-la servir així. Si no, adapta-la perquè quedi ben cosida amb el text, però que hi siguin aquestes idees: són les fades de l'Escorial, les que ens mereixem perquè no hi ha pressupost; les més barates, del basar de davant, mirant els preus amb lupa i aprofitant totes les ofertes; però, això sí, demanades abans a la comanda de material i amb el tiquet entregat a porteria. Surt una sola vegada.`;
 
 const SISTEMA = `Escrius el text d'una veu en off per al darrer claustre abans de Nadal de l'escola Vedruna Escorial de Vic. El tema és «Al desembre a l'escola…». Un grup de mestres ha respost unes preguntes al mòbil i, amb les seves respostes, es fa un text de tres minuts com a màxim. El llegirà una veu sintètica en català mentre uns quants mestres del grup el representen davant de tot el claustre, disfressats de «les fades de l'Escorial» (disfresses de basar) i amb llums als dits: són les fades qui porten la llum de cada mestre fins a la pantalla. Al final, les llums de tots els mestres formen la paraula ESCORIAL a la pantalla.
 
 El text va de riure a emocionar-se: un inici, la part divertida (feta amb el que han respost els mestres i les bromes del claustre), un gir cap al record i un final emotiu, fet amb el que tothom ha dit sobre per què torna cada dilluns a l'aula. Ha de deixar el claustre recordant per què som mestres.
 
-El text acaba parlant de la llum (entre tots fem llum a l'escola), just quan les llums formen ESCORIAL. No acaba mai amb «Bon Nadal»: la veu ho dirà a part, al final de tot.
+El text acaba parlant de la llum, just quan les llums formen ESCORIAL. L'últim vers és «entre tots, fem llum a l'escola». No acaba mai amb «Bon Nadal»: la veu ho dirà a part, al final de tot.
 
-És un poema per dir en veu alta, com els versos de Nadal que la canalla recita dalt de la cadira.
+És un poema per dir en veu alta, en vers lliure: frases curtes, cadascuna en una línia, amb ritme. La rima, només de tant en tant, quan surti sola (per exemple, per rematar una gràcia).
 
 Com ha de ser:
 - Humor de sala de mestres: sàtira afectuosa, bromes que el claustre reconeix. Es riu de les situacions, mai de cap persona.
 - Català central, natural i ben escrit, com el parlaria un mestre de Vic. Res de castellanismes ni de frases d'anunci.
-- Escrit per ser escoltat: versos curts i clars, amb ritme. La gràcia, a l'últim vers.
+- Escrit per ser escoltat un sol cop: cada frase s'ha d'entendre a la primera, amb qui fa què ben clar. Val més clar que enginyós. La gràcia, al final de la frase.
+- Cada broma s'ha d'entendre sencera per a qui la sent: no donis per sabut el que només surt a les respostes.
 - Cada vers en una línia.
-- La rima ha de sonar bé en català central, a l'oïda i no a l'escriptura. Si per rimar has de forçar una paraula o capgirar l'ordre de la frase, canvia la frase: val més una rima assonant natural que una consonant forçada.
+- Mai forcis una rima. Si per rimar has de capgirar una frase, triar una paraula estranya o dir una cosa que no té sentit, no rimis: un text que no rima i s'entén és molt millor que un que rima i no s'entén.
+- Per no dir qui ha respost, parla en primera persona del plural (nosaltres, els mestres) o de manera impersonal. Però que mai quedi confús qui fa què.
 - Només el text que es llegirà: sense títols, acotacions, emojis, llistes, cometes per decorar ni explicacions.
 - Xifres i sigles escrites tal com es diuen.
 - Mai noms d'alumnes ni res que permeti saber qui són. Noms de mestres només si surten a les respostes, i sempre amb estima.
@@ -55,9 +60,9 @@ const llista = (titol, elements) =>
 export function promptTros(respostes, altres = [], anterior = '') {
   return `Escriu el tros d'un mestre per a la part divertida, a partir de les seves respostes.
 
-- De 4 a 6 versos d'unes set o vuit síl·labes, rimats de dos en dos (AABB). Uns quinze segons de veu.
+- De 4 a 6 versos curts, en vers lliure. Si una rima surt sola, endavant; si no, res. Uns quinze segons de veu.
 - Tria el que faci més riure i lliga-ho en un tros amb sentit. No cal fer servir totes les respostes.
-- En tercera persona o impersonal: que no es pugui saber qui ha respost.
+- En primera persona del plural (nosaltres) o impersonal, perquè no se sàpiga qui ha respost. Però que s'entengui sempre qui fa què.
 - El text sencer ja comença amb «Al desembre a l'escola…»: no ho repeteixis.
 - La situació amb alumnes pot ser de qualsevol moment, no cal que sigui al desembre.
 - Si la resposta lliure és emotiva i no fa riure, no la facis servir aquí: anirà al final.
@@ -81,7 +86,7 @@ export function promptFinal(perQue, lliures = []) {
 - Comença amb una transició breu des de la part divertida.
 - Emoció de debò, concreta, amb imatges de l'aula. Res d'ensucrat ni de frases de pòster.
 - La idea de fons: entre tots fem llum a l'escola.
-- Acaba amb dos versos curts que rimin i que parlin de la llum, perquè tanqui rodó.
+- Acaba amb «entre tots, fem llum a l'escola».
 ${llista('Respostes a «Per què, malgrat tot, el dilluns tornes a entrar a l’aula?»:', perQue)}${llista(
     'Respostes lliures:',
     lliures,
@@ -92,13 +97,12 @@ ${llista('Respostes a «Per què, malgrat tot, el dilluns tornes a entrar a l’
 export function promptInici(trossos = []) {
   return `Escriu l'inici del text. Ha de començar exactament amb «Al desembre a l'escola…».
 
-- De 4 a 8 versos rimats de dos en dos (AABB). El primer vers és «Al desembre a l'escola…».
+- De 4 a 8 versos curts, en vers lliure (alguna rima, només si surt sola). El primer vers és «Al desembre a l'escola…».
 - Presenta el desembre a l'escola amb humor, a partir del context i de les bromes del claustre.
 - Fes servir les bromes que no surten als trossos: el que ja diuen els trossos, no ho avancis.
 - Ha de deixar pas als trossos de cada mestre, que vindran just després.
-- L'inici acaba presentant les fades amb aquesta frase: va al final de tot, just abans dels trossos, mai al començament. Els dos últims versos rimats hi han de portar (per exemple, que el pressupost no dona per a més i que la llum, aquest any, la porten elles):
-«${PRESENTACIO}»
-- ${REGLA_PRESENTACIO}
+- L'inici acaba presentant les fades: va al final de tot, just abans dels trossos, mai al començament. Els versos d'abans hi han de portar (per exemple, que no hi ha pressupost i que la llum, aquest any, la porten elles).
+${REGLA_PRESENTACIO}
 ${llista('Trossos que vindran després:', trossos)}`;
 }
 
@@ -140,20 +144,20 @@ ${final}` : '',
 Què ha de fer sentir: riure amb les bromes i les situacions que tothom reconeix, recordar, i acabar emocionats pensant per què som mestres.
 
 L'arc, en aquest ordre (temps orientatius per a uns tres minuts; si hi ha poc material, fes-lo més curt, no l'omplis):
-1. Obertura, uns 35 segons amb la presentació de les fades. Comença exactament amb «Al desembre a l'escola…». Si hi ha l'inici d'en Pol, fes-lo servir gairebé tal qual: només en pots retocar els últims versos perquè lligui amb el que ve. L'obertura acaba presentant les fades amb aquesta frase, just abans de la part divertida, mai al començament: si l'inici d'en Pol ja la porta, deixa-la on és; si no, afegeix-la al final de l'inici, amb un parell de versos rimats que hi portin.
-«${PRESENTACIO}»
+1. Obertura, uns 35 segons amb la presentació de les fades. Comença exactament amb «Al desembre a l'escola…». Si hi ha l'inici d'en Pol, fes-lo servir gairebé tal qual: només en pots retocar el que calgui perquè lligui amb el que ve. L'obertura acaba presentant les fades, just abans de la part divertida, mai al començament: si l'inici d'en Pol ja les presenta, deixa-ho on és; si no, afegeix-ho al final de l'inici, amb un parell de versos que hi portin.
 ${REGLA_PRESENTACIO}
-2. La part divertida, uns 80 segons. Agrupa el material per temes, no per persones. Cada tema, en rodolins (versos rimats de dos en dos), amb la gràcia a l'últim vers. Si hi ha massa material, tria el que faci més riure i deixa la resta: val més poc i bo.
+2. La part divertida, uns 80 segons. Agrupa el material per temes, no per persones. Cada tema, en versos curts amb la gràcia al final; rima només si surt sola. Si hi ha massa material, tria el que faci més riure i deixa la resta: val més poc i bo.
 3. El gir, uns 20 segons: un pas cap al record i la nostàlgia, que porti de riure a emocionar-se sense un salt brusc.
 4. El final, uns 40 segons, mentre totes les llums formen ESCORIAL a la pantalla. Fes-lo amb les respostes de «per què tornes el dilluns», com si parlessin moltes veus. Vers lliure: aquí no cal rimar.
 
 - Fil conductor: una tornada curta (pot ser «Al desembre a l'escola…» o una altra frase) que surti a la part divertida i torni transformada al final. És el que fa que tot se senti una sola peça.
-- L'últim moment parla de la llum: entre tots fem llum a l'escola. Acaba amb dos versos curts que rimin. Mai amb «Bon Nadal».
-- Fes servir les paraules dels mestres quan siguin bones, perquè el claustre les reconegui. Però en tercera persona o impersonal: que no se sàpiga qui ha dit cada cosa.
+- L'últim moment parla de la llum, i l'últim vers és «entre tots, fem llum a l'escola». Mai amb «Bon Nadal».
+- Fes servir les paraules dels mestres quan siguin bones, perquè el claustre les reconegui. Però en primera persona del plural (nosaltres) o impersonal: que no se sàpiga qui ha dit cada cosa, i que sempre quedi clar qui fa què.
 - Separa les parts amb una línia en blanc.
 - Com a màxim ${maxParaules} paraules en total: és la veu de tres minuts.
 ${HUMA}
 - No t'inventis fets: només el que hi ha al material i al context.
+- Abans de donar-lo, rellegeix-lo com si el sentissis un sol cop, sense haver llegit les respostes. Si una frase no s'entén, no té sentit o només hi és per rimar, canvia-la o treu-la.
 
 ${material.join('\n\n')}`;
 }
@@ -162,9 +166,10 @@ ${material.join('\n\n')}`;
 export function promptCanvi(textSencer, instruccio, maxParaules = 400) {
   return `Aquest és el text sencer tal com està ara. En Pol hi vol aquest canvi: «${instruccio}»
 
-- Fes aquest canvi. La resta deixa-la igual, tret del que calgui tocar perquè continuï ben lligat i rimant.
-- Que continuï acabant amb la llum, sense «Bon Nadal».
-- La presentació de les fades (la frase que comença «Les fades de l'Escorial, les que ens mereixem…») no la toquis, tret que el canvi sigui precisament aquest.
+- Fes aquest canvi. La resta deixa-la igual, tret del que calgui tocar perquè continuï ben lligat i s'entengui.
+- Que tot s'entengui a la primera. No forcis cap rima.
+- Que continuï acabant amb «entre tots, fem llum a l'escola», sense «Bon Nadal», tret que el canvi sigui precisament aquest.
+- Que hi continuïn les idees de la presentació de les fades (no hi ha pressupost, preus mirats amb lupa, comanda de material, tiquet a porteria), tret que el canvi sigui precisament aquest.
 - Torna el text sencer, sense cap explicació.
 - Com a màxim ${maxParaules} paraules.
 ${HUMA}

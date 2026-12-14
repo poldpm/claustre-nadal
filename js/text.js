@@ -581,7 +581,7 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
           : `<form class="sencer-demana">
         <label for="demana-${sala}">Demana un canvi a la IA</label>
         <textarea id="demana-${sala}" class="camp" rows="2" maxlength="500"
-          placeholder="Per exemple: fes més curt el tros de les tisores, o que el final rimi més."></textarea>
+          placeholder="Per exemple: fes més curt el tros de les tisores, o que el final s’entengui millor."></textarea>
         <button type="submit" class="boto secundari">Fes-ho</button>
       </form>`
       }
