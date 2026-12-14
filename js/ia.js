@@ -16,7 +16,13 @@ export const clauClaude = {
 
 export class ErrorIA extends Error {}
 
-const SISTEMA = `Escrius el text d'una veu en off per al darrer claustre abans de Nadal de l'escola Vedruna Escorial de Vic. El tema és «Al desembre a l'escola…». Un grup de mestres ha respost unes preguntes al mòbil i, amb les seves respostes, es fa un text de tres minuts com a màxim. El llegirà una veu sintètica en català mentre uns quants mestres del grup, amb llums als dits, el representen davant de tot el claustre. Al final, les llums de tots els mestres formen la paraula ESCORIAL a la pantalla.
+// Com la veu presenta el grup, disfressat de fades. Ho ha escrit en Pol: va paraula per paraula.
+export const PRESENTACIO =
+  "Les fades de l'Escorial, les que ens mereixem pel pressupost de l'escola: les més barates de totes, tretes del basar de davant i aprofitant totes les ofertes possibles… però, això sí… demanades prèviament a la comanda de material i amb el tiquet entregat a porteria!";
+
+const REGLA_PRESENTACIO = `La presentació de les fades és d'en Pol i va paraula per paraula: no la rimis ni en canviïs cap paraula. La pots partir en línies a les pauses. Surt una sola vegada.`;
+
+const SISTEMA = `Escrius el text d'una veu en off per al darrer claustre abans de Nadal de l'escola Vedruna Escorial de Vic. El tema és «Al desembre a l'escola…». Un grup de mestres ha respost unes preguntes al mòbil i, amb les seves respostes, es fa un text de tres minuts com a màxim. El llegirà una veu sintètica en català mentre uns quants mestres del grup el representen davant de tot el claustre, disfressats de «les fades de l'Escorial» (disfresses de basar) i amb llums als dits: són les fades qui porten la llum de cada mestre fins a la pantalla. Al final, les llums de tots els mestres formen la paraula ESCORIAL a la pantalla.
 
 El text va de riure a emocionar-se: un inici, la part divertida (feta amb el que han respost els mestres i les bromes del claustre), un gir cap al record i un final emotiu, fet amb el que tothom ha dit sobre per què torna cada dilluns a l'aula. Ha de deixar el claustre recordant per què som mestres.
 
@@ -90,6 +96,9 @@ export function promptInici(trossos = []) {
 - Presenta el desembre a l'escola amb humor, a partir del context i de les bromes del claustre.
 - Fes servir les bromes que no surten als trossos: el que ja diuen els trossos, no ho avancis.
 - Ha de deixar pas als trossos de cada mestre, que vindran just després.
+- Presenta-hi les fades amb aquesta frase, on lligui millor (just després del primer vers o al final de l'inici). Hi pots posar una frase curta abans perquè hi entri bé:
+«${PRESENTACIO}»
+- ${REGLA_PRESENTACIO}
 ${llista('Trossos que vindran després:', trossos)}`;
 }
 
@@ -131,8 +140,10 @@ ${final}` : '',
 Què ha de fer sentir: riure amb les bromes i les situacions que tothom reconeix, recordar, i acabar emocionats pensant per què som mestres.
 
 L'arc, en aquest ordre (temps orientatius per a uns tres minuts; si hi ha poc material, fes-lo més curt, no l'omplis):
-1. Obertura, uns 20 segons. Comença exactament amb «Al desembre a l'escola…». Si hi ha l'inici d'en Pol, fes-lo servir gairebé tal qual: només en pots retocar els últims versos perquè lligui amb el que ve.
-2. La part divertida, uns 90 segons. Agrupa el material per temes, no per persones. Cada tema, en rodolins (versos rimats de dos en dos), amb la gràcia a l'últim vers. Si hi ha massa material, tria el que faci més riure i deixa la resta: val més poc i bo.
+1. Obertura, uns 35 segons amb la presentació de les fades. Comença exactament amb «Al desembre a l'escola…». Si hi ha l'inici d'en Pol, fes-lo servir gairebé tal qual: només en pots retocar els últims versos perquè lligui amb el que ve. A l'obertura, la veu presenta les fades amb aquesta frase: si l'inici d'en Pol ja la porta, deixa-la on és; si no, posa-la on lligui millor.
+«${PRESENTACIO}»
+${REGLA_PRESENTACIO}
+2. La part divertida, uns 80 segons. Agrupa el material per temes, no per persones. Cada tema, en rodolins (versos rimats de dos en dos), amb la gràcia a l'últim vers. Si hi ha massa material, tria el que faci més riure i deixa la resta: val més poc i bo.
 3. El gir, uns 20 segons: un pas cap al record i la nostàlgia, que porti de riure a emocionar-se sense un salt brusc.
 4. El final, uns 40 segons, mentre totes les llums formen ESCORIAL a la pantalla. Fes-lo amb les respostes de «per què tornes el dilluns», com si parlessin moltes veus. Vers lliure: aquí no cal rimar.
 
@@ -153,6 +164,7 @@ export function promptCanvi(textSencer, instruccio, maxParaules = 400) {
 
 - Fes aquest canvi. La resta deixa-la igual, tret del que calgui tocar perquè continuï ben lligat i rimant.
 - Que continuï acabant amb la llum, sense «Bon Nadal».
+- La presentació de les fades (la frase que comença «Les fades de l'Escorial, les que ens mereixem…») no la toquis, tret que el canvi sigui precisament aquest.
 - Torna el text sencer, sense cap explicació.
 - Com a màxim ${maxParaules} paraules.
 ${HUMA}
