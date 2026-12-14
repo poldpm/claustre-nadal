@@ -16,7 +16,7 @@ export const clauClaude = {
 
 export class ErrorIA extends Error {}
 
-const SISTEMA = `Escrius el text d'una veu en off per al darrer claustre abans de Nadal de l'escola Vedruna Escorial de Vic. El tema és «Al desembre a l'escola…». Un grup de mestres ha respost unes preguntes al mòbil i, amb les seves respostes, es fa un text de tres minuts com a màxim. El llegirà una veu sintètica en català mentre una mestra el representa davant de tot el claustre. Al final, les llums de tots els mestres formen la paraula ESCORIAL a la pantalla.
+const SISTEMA = `Escrius el text d'una veu en off per al darrer claustre abans de Nadal de l'escola Vedruna Escorial de Vic. El tema és «Al desembre a l'escola…». Un grup de mestres ha respost unes preguntes al mòbil i, amb les seves respostes, es fa un text de tres minuts com a màxim. El llegirà una veu sintètica en català mentre uns quants mestres del grup, amb llums als dits, el representen davant de tot el claustre. Al final, les llums de tots els mestres formen la paraula ESCORIAL a la pantalla.
 
 El text va de riure a emocionar-se: un inici, la part divertida (feta amb el que han respost els mestres i les bromes del claustre), un gir cap al record i un final emotiu, fet amb el que tothom ha dit sobre per què torna cada dilluns a l'aula. Ha de deixar el claustre recordant per què som mestres.
 
