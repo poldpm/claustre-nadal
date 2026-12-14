@@ -96,7 +96,7 @@ export function promptInici(trossos = []) {
 - Presenta el desembre a l'escola amb humor, a partir del context i de les bromes del claustre.
 - Fes servir les bromes que no surten als trossos: el que ja diuen els trossos, no ho avancis.
 - Ha de deixar pas als trossos de cada mestre, que vindran just després.
-- Presenta-hi les fades amb aquesta frase, on lligui millor (just després del primer vers o al final de l'inici). Hi pots posar una frase curta abans perquè hi entri bé:
+- L'inici acaba presentant les fades amb aquesta frase: va al final de tot, just abans dels trossos, mai al començament. Els dos últims versos rimats hi han de portar (per exemple, que el pressupost no dona per a més i que la llum, aquest any, la porten elles):
 «${PRESENTACIO}»
 - ${REGLA_PRESENTACIO}
 ${llista('Trossos que vindran després:', trossos)}`;
@@ -140,7 +140,7 @@ ${final}` : '',
 Què ha de fer sentir: riure amb les bromes i les situacions que tothom reconeix, recordar, i acabar emocionats pensant per què som mestres.
 
 L'arc, en aquest ordre (temps orientatius per a uns tres minuts; si hi ha poc material, fes-lo més curt, no l'omplis):
-1. Obertura, uns 35 segons amb la presentació de les fades. Comença exactament amb «Al desembre a l'escola…». Si hi ha l'inici d'en Pol, fes-lo servir gairebé tal qual: només en pots retocar els últims versos perquè lligui amb el que ve. A l'obertura, la veu presenta les fades amb aquesta frase: si l'inici d'en Pol ja la porta, deixa-la on és; si no, posa-la on lligui millor.
+1. Obertura, uns 35 segons amb la presentació de les fades. Comença exactament amb «Al desembre a l'escola…». Si hi ha l'inici d'en Pol, fes-lo servir gairebé tal qual: només en pots retocar els últims versos perquè lligui amb el que ve. L'obertura acaba presentant les fades amb aquesta frase, just abans de la part divertida, mai al començament: si l'inici d'en Pol ja la porta, deixa-la on és; si no, afegeix-la al final de l'inici, amb un parell de versos rimats que hi portin.
 «${PRESENTACIO}»
 ${REGLA_PRESENTACIO}
 2. La part divertida, uns 80 segons. Agrupa el material per temes, no per persones. Cada tema, en rodolins (versos rimats de dos en dos), amb la gràcia a l'últim vers. Si hi ha massa material, tria el que faci més riure i deixa la resta: val més poc i bo.
