@@ -28,9 +28,10 @@ import {
 } from './ia.js';
 import { clauEleven, veuTriada, llistaVeus, fesVeu, credits, esNuria, ErrorVeu } from './elevenlabs.js';
 import { desaVeu, baixaVeu, durada, esborraVeu } from './veu.js';
+import { MAXIM_SEGONS, MAX_PARAULES } from './util.js';
 import qrcode from '../vendor/qrcode.mjs';
 
-const MAXIM = 180; // segons
+const MAXIM = MAXIM_SEGONS;
 const PAUSA = 0.8; // entre tros i tros
 const ENCALLAT = 3 * 60 * 1000; // un tros que fa més de 3 minuts que «s'escriu» s'ha quedat penjat
 // De dos en dos: així gairebé sempre la IA veu els trossos anteriors i no repeteix tema.
@@ -489,7 +490,6 @@ export function muntaText(arrel, { sala, enllacEscriure, enllacLlums }) {
   };
   // Una empremta de les peces, per saber si han canviat després de cosir el text.
   const empremta = () => hash(JSON.stringify(peces()));
-  const MAX_PARAULES = 400;
 
   async function escriuSencer(instruccio = '') {
     if (!clau) return;

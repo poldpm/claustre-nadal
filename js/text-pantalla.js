@@ -3,7 +3,7 @@
 
 import { ref, onValue } from '../vendor/firebase.mjs';
 import { db } from './fb.js';
-import { segons, mmss } from './util.js';
+import { segons, mmss, MAXIM_SEGONS } from './util.js';
 
 // Mides de lletra pensades per a una pantalla de 1080 px d'alçada; s'escalen a la de debò.
 const MIDA_MAX = 64;
@@ -51,7 +51,7 @@ export function muntaTextPantalla(arrel, { sala, canal }) {
           }),
       );
     }
-    peu.textContent = `≈ ${mmss(segons(sencer.text))} de 3:00 · ${sencer.estat === 'bo' ? 'Validat' : 'Esborrany'}`;
+    peu.textContent = `≈ ${mmss(segons(sencer.text))} de ${mmss(MAXIM_SEGONS)} · ${sencer.estat === 'bo' ? 'Validat' : 'Esborrany'}`;
     if (visible()) ajusta();
   }
 
