@@ -94,7 +94,7 @@ export async function llistaVeus(clau) {
     .sort((a, b) => esNuria(b) - esNuria(a) || a.nom.localeCompare(b.nom, 'ca'));
 }
 
-// Parteix el text per paràgrafs si passa del màxim d'una petició (gairebé mai: 480 paraules són uns 3.000 caràcters).
+// Parteix el text per paràgrafs si passa del màxim d'una petició (680 paraules són uns 4.300 caràcters, i el màxim d'una petició és de 4.500).
 export function parts(text, max = MAX_CARACTERS) {
   const net = text.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
   if (net.length <= max) return [net];

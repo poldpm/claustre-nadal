@@ -26,7 +26,7 @@ const REGLA_PRESENTACIO = `La presentació de les fades parteix d'aquesta frase 
 «${PRESENTACIO}»
 Si lliga tal qual amb la resta, fes-la servir així. Si no, adapta-la perquè quedi ben cosida amb el text, però que hi siguin aquestes idees: són les fades de l'Escorial, les que ens mereixem perquè no hi ha pressupost; les més barates, del basar de davant, mirant els preus amb lupa i aprofitant totes les ofertes; però, això sí, demanades abans a la comanda de material i amb el tiquet entregat a porteria. Surt una sola vegada.`;
 
-const SISTEMA = `Escrius el text d'una veu en off per al darrer claustre abans de Nadal de l'escola Vedruna Escorial de Vic. El tema és «Al desembre a l'escola…». Un grup de mestres ha respost unes preguntes al mòbil i, amb les seves respostes, es fa un text de tres minuts i mig com a màxim. El llegirà una veu sintètica en català mentre uns quants mestres del grup el representen davant de tot el claustre, disfressats de «les fades de l'Escorial» (disfresses de basar) i amb llums als dits: són les fades qui porten la llum de cada mestre fins a la pantalla. Al final, les llums de tots els mestres formen la paraula ESCORIAL a la pantalla.
+const SISTEMA = `Escrius el text d'una veu en off per al darrer claustre abans de Nadal de l'escola Vedruna Escorial de Vic. El tema és «Al desembre a l'escola…». Un grup de mestres ha respost unes preguntes al mòbil i, amb les seves respostes, es fa un text de cinc minuts com a màxim (no cal arribar-hi). El llegirà una veu sintètica en català mentre uns quants mestres del grup el representen davant de tot el claustre, disfressats de «les fades de l'Escorial» (disfresses de basar) i amb llums als dits: són les fades qui porten la llum de cada mestre fins a la pantalla. Al final, les llums de tots els mestres formen la paraula ESCORIAL a la pantalla.
 
 El text va de riure a emocionar-se: un inici, la part divertida (feta amb el que han respost els mestres i les bromes del claustre), un gir cap al record i un final emotiu, fet amb el que tothom ha dit sobre per què torna cada dilluns a l'aula. Ha de deixar el claustre recordant per què som mestres.
 
@@ -144,18 +144,18 @@ ${final}` : '',
 
 Què ha de fer sentir: riure amb les bromes i les situacions que tothom reconeix, recordar, i acabar emocionats pensant per què som mestres.
 
-L'arc, en aquest ordre (temps orientatius per a uns tres minuts i mig; si hi ha poc material, fes-lo més curt, no l'omplis):
+L'arc, en aquest ordre (temps orientatius; el màxim són cinc minuts, però no és un objectiu: si hi ha poc material, fes-lo més curt, no l'omplis):
 1. Obertura, uns 35 segons amb la presentació de les fades. Comença exactament amb «Al desembre a l'escola…». Si hi ha l'inici d'en Pol, fes-lo servir gairebé tal qual: només en pots retocar el que calgui perquè lligui amb el que ve. L'obertura acaba presentant les fades, just abans de la part divertida, mai al començament: si l'inici d'en Pol ja les presenta, deixa-ho on és; si no, afegeix-ho al final de l'inici, amb un parell de versos que hi portin.
 ${REGLA_PRESENTACIO}
-2. La part divertida, uns 100 segons. Agrupa el material per temes, no per persones. Cada tema, en versos curts amb la gràcia al final; rima només si surt sola. Si hi ha massa material, tria el que faci més riure i deixa la resta: val més poc i bo.
-3. El gir, uns 25 segons: un pas cap al record i la nostàlgia, que porti de riure a emocionar-se sense un salt brusc.
-4. El final, uns 45 segons, mentre totes les llums formen ESCORIAL a la pantalla. Fes-lo amb les respostes de «per què tornes el dilluns», com si parlessin moltes veus. Vers lliure: aquí no cal rimar.
+2. La part divertida, d'un minut i mig a tres minuts, segons el material que hi hagi. Agrupa el material per temes, no per persones. Cada tema, en versos curts amb la gràcia al final; rima només si surt sola. Deixa fora el que sigui fluix o repetit, però no retallis el que és bo només per escurçar: si cal, ja ho retallarà el grup.
+3. El gir, uns 25 o 30 segons: un pas cap al record i la nostàlgia, que porti de riure a emocionar-se sense un salt brusc.
+4. El final, uns 45 o 60 segons, mentre totes les llums formen ESCORIAL a la pantalla. Fes-lo amb les respostes de «per què tornes el dilluns», com si parlessin moltes veus. Vers lliure: aquí no cal rimar.
 
 - Fil conductor: una tornada curta (pot ser «Al desembre a l'escola…» o una altra frase) que surti a la part divertida i torni transformada al final. És el que fa que tot se senti una sola peça.
 - L'últim moment parla de la llum, i l'últim vers és «entre tots, fem llum a l'escola». Mai amb «Bon Nadal».
 - Fes servir les paraules dels mestres quan siguin bones, perquè el claustre les reconegui. Però en primera persona del plural (nosaltres) o impersonal: que no se sàpiga qui ha dit cada cosa, i que sempre quedi clar qui fa què.
 - Separa les parts amb una línia en blanc.
-- Com a màxim ${maxParaules} paraules en total: és la veu de tres minuts i mig.
+- Com a màxim ${maxParaules} paraules en total: és la veu de cinc minuts.
 ${HUMA}
 - No t'inventis fets: només el que hi ha al material i al context.
 - Abans de donar-lo, rellegeix-lo com si el sentissis un sol cop, sense haver llegit les respostes. Si una frase no s'entén, no té sentit o només hi és per rimar, canvia-la o treu-la.

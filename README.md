@@ -11,7 +11,7 @@ Activitat del claustre del 16 de desembre de 2026 (grup d'en Pol).
 - `noms.html`: noms i targetes. En Pol hi enganxa la llista del claustre, la desa al seu Firebase i n'imprimeix les targetes amb el QR de cada mòbil (9 per full A4). Demana el seu compte de Google.
 - `proves.html`: codis QR per provar-ho amb mòbils de debò (noms de prova).
 - `escriure.html`: les set preguntes de «Al desembre a l'escola…» per al grup d'en Pol. Sessió anònima, totes es poden saltar. Mentre estan obertes, la pantalla gran en mostra el QR.
-- `text.html`: el panell del text d'en Pol (pestanya «Text» del comandament). Obre i tanca les preguntes, la IA escriu un tros per persona, en Pol tria (Entra / Treu / Un altre), ordena i edita, i compta la durada (màxim 3:30, a `js/util.js`). Demana el seu compte de Google.
+- `text.html`: el panell del text d'en Pol (pestanya «Text» del comandament). Obre i tanca les preguntes, la IA escriu un tros per persona, en Pol tria (Entra / Treu / Un altre), ordena i edita, i compta la durada (màxim 5:00, a `js/util.js`; és un sostre: el grup decideix si retalla). Demana el seu compte de Google.
 
 Totes accepten `?sala=<nom>` per fer proves en una sala apart (per defecte, `claustre-nadal`).
 

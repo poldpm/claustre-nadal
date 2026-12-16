@@ -31,9 +31,10 @@ export const ordenaNoms = (persones) =>
   [...persones].sort((a, b) => a.nom.localeCompare(b.nom, 'ca'));
 
 // Durada aproximada a la veu: unes 2,6 paraules per segon, i una petita pausa a cada final de vers.
-// Durada màxima de la veu en off, i les paraules que hi caben (480 paraules ≈ 3:30 amb les pauses).
-export const MAXIM_SEGONS = 210;
-export const MAX_PARAULES = 480;
+// Durada màxima de la veu en off, i les paraules que hi caben (680 paraules ≈ 5:00 amb les pauses).
+// És un sostre, no un objectiu: el grup decideix si retalla.
+export const MAXIM_SEGONS = 300;
+export const MAX_PARAULES = 680;
 
 export const PARAULES_PER_SEGON = 2.6;
 const PAUSA_VERS = 0.3;
